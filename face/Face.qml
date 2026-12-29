@@ -21,7 +21,7 @@ Rectangle {
         look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, calls: calls_.value, alarm: alarm_.value, events: events_.value,
         numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
         gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value, call: call_.value,
-        music: music_.value, musicUnder: musicUnder_.value, musicShow: musicShow_.value, charge: charge_.value
+        music: music_.value, musicUnder: musicUnder_.value, musicShow: musicShow_.value, musicStay: musicStay_.value, charge: charge_.value
     })
     readonly property string look: Looks.now(chosen.look)
     readonly property bool gap: !plain && (chosen.gap === "on" || chosen.look === "gaps") && !(original && phone === "rainbow")
@@ -137,6 +137,13 @@ Rectangle {
     readonly property var track: !ours || ringing || chosen.music !== "on" ? null : sample ? sample.track || null : playing.item && playing.item.active ? playing.item : null
     readonly property bool taken: calling || !!track
     readonly property vector4d room: taken ? Qt.vector4d(0, 128, 52, 59) : Qt.vector4d(0, 0, 0, 0)
+    // Kept lit while something plays, if the person wants that. The home screen lights the
+    // display, not this file: its privacyWake timer holds it lit for a moment, then lets it go
+    // out as usual, so it is started again and again. If an update takes that timer away, the
+    // display just goes dark as before. The way to do this is from Callback Front Screen (MIT).
+    readonly property bool staying: !sample && !!track && track.going && chosen.musicStay === "on"
+    function light() { try { if (typeof privacyWake !== "undefined") privacyWake.restart() } catch (e) { console.warn("can't keep the display lit:", e) } }
+    Timer { interval: 6000; repeat: true; triggeredOnStart: true; running: face.staying; onTriggered: face.light() }
     onTakenChanged: { tick = 0; sharpen() }
     property int tick
     Timer { interval: 350; repeat: true; running: face.lit && !!stage.item && stage.item.scrolls; onTriggered: ++face.tick }
@@ -171,6 +178,7 @@ Rectangle {
     ConfigurationValue { id: music_; key: Looks.KEYS + "music"; defaultValue: "off" }
     ConfigurationValue { id: musicUnder_; key: Looks.KEYS + "musicUnder"; defaultValue: "artist" }
     ConfigurationValue { id: musicShow_; key: Looks.KEYS + "musicShow"; defaultValue: "left" }
+    ConfigurationValue { id: musicStay_; key: Looks.KEYS + "musicStay"; defaultValue: "off" }
     ConfigurationValue { id: charge_; key: Looks.KEYS + "charge"; defaultValue: "bolt" }
     ConfigurationValue { id: moving_; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink_; key: Looks.KEYS + "blink"; defaultValue: "off" }

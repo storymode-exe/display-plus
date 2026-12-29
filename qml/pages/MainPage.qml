@@ -15,7 +15,7 @@ Page {
     property string stock: "file://" + Looks.STOCK
     readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, calls: calls, others: others,
                                   alarm: alarm, events: events, numbers: numbers, small: small, blink: blink,
-                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test, call: call, music: music, musicUnder: musicUnder, musicShow: musicShow, charge: charge })
+                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test, call: call, music: music, musicUnder: musicUnder, musicShow: musicShow, musicStay: musicStay, charge: charge })
     property var draft: ({})
     property var saved: ({})
     readonly property bool inUse: draft.use === "on"
@@ -44,6 +44,7 @@ Page {
     ConfigurationValue { id: music; key: Looks.KEYS + "music"; defaultValue: "off" }
     ConfigurationValue { id: musicUnder; key: Looks.KEYS + "musicUnder"; defaultValue: "artist" }
     ConfigurationValue { id: musicShow; key: Looks.KEYS + "musicShow"; defaultValue: "left" }
+    ConfigurationValue { id: musicStay; key: Looks.KEYS + "musicStay"; defaultValue: "off" }
     ConfigurationValue { id: charge; key: Looks.KEYS + "charge"; defaultValue: "bolt" }
     ConfigurationValue { id: moving; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink; key: Looks.KEYS + "blink"; defaultValue: "off" }
@@ -164,7 +165,8 @@ Page {
                  { id: "call", name: "Call screen", values: [["on", "Name and number"], ["off", "Original"]] },
                  { id: "music", name: "Music screen", values: onOff })
         if (draft.music === "on") out.push({ id: "musicUnder", name: "Under the title", values: [["artist", "Artist"], ["album", "Album"], ["both", "Artist and album"]] },
-                                           { id: "musicShow", name: "Music time", values: [["left", "Time left"], ["played", "Time played"], ["bars", "Moving bars"]] })
+                                           { id: "musicShow", name: "Music time", values: [["left", "Time left"], ["played", "Time played"], ["bars", "Moving bars"]] },
+                                           { id: "musicStay", name: "Stay lit during music", values: onOff })
         out.push({ id: "test", name: "Color test", values: Looks.TESTS })
         return out
     }
@@ -284,7 +286,7 @@ Page {
             Repeater {
                 // As many as there can be, the rest hidden: a tap that changes how many rows
                 // there are must not take away the row being tapped.
-                model: 30
+                model: 31
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]

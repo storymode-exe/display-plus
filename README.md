@@ -10,7 +10,7 @@ Display+ keeps the Commodore Callback 8020's own outer screen and adds to it. Ev
 - **Icons:** new messages, missed calls and other notifications with a count, calendar events, and an alarm bell.
 - **Battery:** a lightning bolt or moving bars while the phone charges.
 - **Calls:** the caller's name with the number under it.
-- **Music:** title, artist or album, and the time, in place of the clock (off until you turn it on).
+- **Music:** title, artist or album, and the time, in place of the clock (off until you turn it on). The outer screen can stay lit while it plays.
 - **Clearer text:** Commodore's lettering without the faint parts behind it.
 
 ## Install
@@ -44,7 +44,7 @@ This relies on how Sailfish OS 5.3 works today, and an update could change it.
 
 ## Thanks
 
-- Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and music, and how to package a screen like this.
+- Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and music, how to keep the display lit, and how to package a screen like this.
 - Callback Front Screen Editor (darkuni, MIT), whose redrawing of the original screen is the test picture.
 
 ## License
