@@ -24,8 +24,8 @@ Rectangle {
     function test_original_untouched() {
       var a = grabImage(f); compare(f.original, true)
       var p = px(116, 17); verify(p[1] > 150 && p[0] < 60, p); snap("original") }
-    function test_color() { set("look", "#ff28e0"); set(Looks.PHONE_COLOR, "green"); wait(200); var p = px(116, 17); verify(p[0] > 240 && p[1] < 60 && p[2] > 210, p); snap("magenta") }
-    function test_mine_live() { set("look", "mine"); set("mine", "#3060ff"); wait(200); var p = px(116, 17); verify(p[2] > 180 && p[0] < 60, p); set("mine", "bad"); wait(100); compare(String(f.ink), "#00d8a8") }
+    function test_color() { set("look", "#ff28e0"); set(Looks.PHONE_COLOR, "green"); wait(200); var p = px(116, 17); verify(p[0] > 240 && p[1] < 20 && p[2] > 170 && p[2] < 210, p); f.sample = {}; wait(150); p = px(116, 17); verify(p[0] > 240 && p[1] > 30 && p[2] > 210, p) }
+    function test_mine_live() { set("look", "mine"); set("mine", "#3060ff"); wait(200); var p = px(116, 17); verify(p[2] > 180 && p[0] < 20, p); set("mine", "bad"); wait(100); compare(String(f.ink), "#00d8a8") }
     function test_bad_look() { set("look", "nonsense"); compare(f.original, true) }
     function test_counts() {
       Notes.list = [note("x-nemo.messaging.sms", 3), note("x-nemo.messaging.im"), note("x-nemo.email", 2), note("x-nemo.messaging.sms.preview"), note("x", 1, true), note("usb", 1, false, true)]
@@ -54,6 +54,12 @@ Rectangle {
     function test_plain() { f.sample = { messages: 3, others: 1, alarm: true, event: true }; set("look", "#ff28e0"); f.plain = true; compare(f.original, true); compare(f.messages, 0); compare(f.alarm, false); compare(f.event, false); snap("plain") }
     function test_blink() { set("blink", "on"); Notes.list = [note("x")]; wait(150); verify(f.blinks > 0); tryCompare(f, "blinks", 0, 7000) }
     function test_moving() { set("look", "wide"); wait(250); compare(f.shift, 0); set("moving", "on"); wait(350); verify(f.shift > 0); f.lit = false; wait(150); compare(f.shift, 0) }
+    function test_effects() {
+      set("effect", "wake"); wait(50); compare(f.glowing, f.linesApart); if (!f.circuit) return
+      tryCompare(f, "glowing", false, 3000); f.lit = false; f.lit = true; compare(f.since, 0); compare(f.glowing, true)
+      set("effect", "pulse"); wait(600); compare(f.glowing, true); verify(f.since > 200); snap("fx_pulse"); f.lit = false; wait(100); compare(f.glowing, false)
+      set("effect", "off"); compare(f.linesApart, false); set("lineLook", "#20d020"); f.sample = { messages: 1 }; set("look", "#b050ff"); wait(200); var p = px(60, 31); verify(p[1] > 60 && p[0] < 50, p); p = px(116, 17); verify(p[0] > 150, p); snap("fx_line"); f.plain = true; compare(f.linesApart, false) }
+    function test_small_back() { set(Looks.PHONE_COLOR, "green"); wait(200); if (!f.small.length) return; var a = grabImage(f); set("small", "clear"); wait(150); verify(!grabImage(f).equals(a)); set("small", "original"); wait(150); verify(grabImage(f).equals(a)) }
     function test_missing_stock() { f.stock = Qt.resolvedUrl("Nope.qml"); wait(300); compare(f.stockStatus, Loader.Error); snap("spare") }
     function test_snaps() {
       f.sample = { messages: 3, others: 1, alarm: true, event: true }

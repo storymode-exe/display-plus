@@ -15,15 +15,19 @@ var STRIPES = ["#eb0000", "#ff6800", "#f5c000", "#18c418", "#00b4fb"]
 
 var LOOKS = [
     ["original", "Original"],
-    ["stripes", "All-over stripes"], ["gaps", "Stripes with gaps"], ["wide", "Wide stripes"], ["down", "Rainbow down"], ["across", "Rainbow across"],
+    ["stripes", "All-over stripes"], ["wide", "Wide stripes"], ["down", "Rainbow down"], ["across", "Rainbow across"],
     ["#ffb000", "Amber"], ["#ff5a3c", "Coral"], ["#ff4fa0", "Pink"], ["#ff28e0", "Magenta"], ["#b050ff", "Purple"],
     ["#9a90ff", "Lavender"], ["#5a50ff", "C64 blue"], ["#30a0ff", "Sky"], ["#00f0ff", "Cyan"], ["#00d8a8", "Teal"],
     ["#70ffb0", "Mint"], ["#a0ff20", "Lime"], ["#e8ff50", "Lemon"], ["#ffffff", "Bright white"],
     ["mine", "My color"]
 ]
 
+// Colors for the board's lines on their own.
+var LINES = [["same", "Same as the rest"], ["#ff2020", "Red"], ["#ff8000", "Orange"], ["#ffe000", "Yellow"], ["#20d020", "Green"], ["#2060ff", "Blue"]]
+    .concat(LOOKS.filter(function (l) { return l[0].charAt(0) === "#" })).concat([["mine", "My color"]])
+
 function hex(v, other) { v = String(v); return /^#[0-9a-fA-F]{6}$/.test(v) ? v : other }
-function moves(look) { return look === "stripes" || look === "gaps" || look === "wide" || look === "down" || look === "across" }
+function moves(look) { return look === "stripes" || look === "wide" || look === "down" || look === "across" }
 function name(look) { for (var i = 0; i < LOOKS.length; ++i) if (LOOKS[i][0] === look) return LOOKS[i][1]; return "" }
 function peak(phone) {
     var h = (PHONE[phone] || PHONE.rainbow)[1]

@@ -1,6 +1,6 @@
 // Up and down pick a setting, left and right change it in the preview only. Set,
 // the right soft key, puts it on the outer screen; leaving without it changes
-// nothing. The preview is the outer screen's own file, given the draft.
+// nothing. By touch, the big arrows do the same. The preview is the outer screen's own file, given the draft.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
@@ -10,10 +10,12 @@ import "../version.js" as Version
 Page {
     id: page
     property int row: 0
+    readonly property int rowHeight: Math.max(84, Theme.itemSizeExtraSmall)
     property string face: "/usr/share/harbour-originalplus/face-" + Version.V + "/Face.qml"
     property string stock: "file://" + Looks.STOCK
     readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, others: others,
-                                  alarm: alarm, events: events, numbers: numbers, small: small, blink: blink })
+                                  alarm: alarm, events: events, numbers: numbers, small: small, blink: blink,
+                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect })
     property var draft: ({})
     property var saved: ({})
     readonly property bool inUse: draft.use === "on"
@@ -31,19 +33,26 @@ Page {
     ConfigurationValue { id: events; key: Looks.KEYS + "events"; defaultValue: "1" }
     ConfigurationValue { id: numbers; key: Looks.KEYS + "numbers"; defaultValue: "after" }
     ConfigurationValue { id: small; key: Looks.KEYS + "small"; defaultValue: "original" }
+    ConfigurationValue { id: gap; key: Looks.KEYS + "gap"; defaultValue: "off" }
+    ConfigurationValue { id: lineLook; key: Looks.KEYS + "lineLook"; defaultValue: "same" }
+    ConfigurationValue { id: lineMine; key: Looks.KEYS + "lineMine"; defaultValue: "" }
+    ConfigurationValue { id: effect; key: Looks.KEYS + "effect"; defaultValue: "off" }
     ConfigurationValue { id: moving; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink; key: Looks.KEYS + "blink"; defaultValue: "off" }
 
     ConfigurationValue { id: previewColor; key: Looks.KEYS + "preview"; defaultValue: "" } // the draft's phone color, for the preview
-    onDraftChanged: if (draft.phoneColor !== undefined) previewColor.value = draft.phoneColor
+    // Written only when it changes: every write goes to the phone's settings service.
+    onDraftChanged: if (draft.phoneColor !== undefined && previewColor.value !== draft.phoneColor) previewColor.value = draft.phoneColor
 
     function put(id, v) { var n = {}; for (var k in draft) n[k] = draft[k]; n[id] = v; draft = n }
     function read() {
         var d = { use: String(view.value).indexOf("/harbour-originalplus/") >= 0 ? "on" : "off" }
         for (var k in keep) d[k] = String(keep[k].value)
         saved = d
+        if (d.look === "gaps") { d = JSON.parse(JSON.stringify(d)); d.look = "stripes"; d.gap = "on" } // from 0.4
         draft = d
-        readMine()
+        readMine("mine")
+        readMine("lineMine")
     }
     function set() {
         if (!dirty) return
@@ -54,24 +63,27 @@ Page {
     }
     SoftKeys.right: SoftKeyAction { text: "Set"; enabled: page.dirty; onTriggered: page.set() }
 
-    // My color, as hue 0-35 (tens of degrees), strength and brightness 0-10.
-    property int hue: 16
-    property int strength: 10
-    property int bright: 9
-    function hex2(v) { var s = Math.round(v * 255).toString(16); return s.length < 2 ? "0" + s : s }
-    function storeMine() {
-        var c = Qt.hsva(hue / 36, strength / 10, bright / 10, 1)
-        put("mine", "#" + hex2(c.r) + hex2(c.g) + hex2(c.b))
+    // My colors, each as hue 0-35 (tens of degrees), strength and brightness 0-10.
+    property var mix: ({ mine: [16, 10, 9], lineMine: [0, 10, 9] })
+    function setPart(which, part, v) {
+        var m = { mine: mix.mine.slice(), lineMine: mix.lineMine.slice() }
+        m[which][part] = v
+        mix = m
     }
-    function readMine() {
-        var h = Looks.hex(draft.mine, "")
+    function hex2(v) { var s = Math.round(v * 255).toString(16); return s.length < 2 ? "0" + s : s }
+    function storeMine(which) {
+        var m = mix[which], c = Qt.hsva(m[0] / 36, m[1] / 10, m[2] / 10, 1)
+        put(which, "#" + hex2(c.r) + hex2(c.g) + hex2(c.b))
+    }
+    function readMine(which) {
+        var h = Looks.hex(draft[which], "")
         if (h === "") return
         var r = parseInt(h.substr(1, 2), 16) / 255, g = parseInt(h.substr(3, 2), 16) / 255, b = parseInt(h.substr(5, 2), 16) / 255
         var hi = Math.max(r, g, b), d = hi - Math.min(r, g, b), a = 0
         if (d > 0) a = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4
-        if (d > 0) hue = Math.round(a * 6) % 36
-        strength = hi > 0 ? Math.round(d / hi * 10) : 0
-        bright = Math.max(2, Math.round(hi * 10))
+        if (d > 0) setPart(which, 0, Math.round(a * 6) % 36)
+        setPart(which, 1, hi > 0 ? Math.round(d / hi * 10) : 0)
+        setPart(which, 2, Math.max(2, Math.round(hi * 10)))
     }
     // An update replaces the files under an app that is still open, which then goes
     // on showing the old one. Notice on coming back, and close, ready to be opened again.
@@ -91,6 +103,10 @@ Page {
 
     readonly property var onOff: [["on", "On"], ["off", "Off"]]
     readonly property var phoneColors: Object.keys(Looks.PHONE).map(function (k) { return [k, Looks.PHONE[k][0]] })
+    function mixer(which) {
+        var line = which === "lineMine" ? "Line " : "", n = line ? ["Line hue", "Line strength", "Line brightness"] : ["Hue", "Strength", "Brightness"]
+        return n.map(function (name, i) { return { id: which + i, name: name, mix: which, part: i, from: i === 2 ? 2 : 0, to: i === 0 ? 35 : 10 } })
+    }
     readonly property var rows: {
         var l = draft.look, out = [
             { id: "use", name: "Outer screen", values: [["off", "Default face"], ["on", "Original Plus"]] }
@@ -99,10 +115,13 @@ Page {
         if (!inUse) return out.concat({ id: "phoneColor", name: "Color", values: phoneColors })
         out.push({ id: "look", name: "Color", values: Looks.LOOKS })
         if (l === "original") out.push({ id: "phoneColor", sub: true, name: "Phone's color", values: phoneColors })
-        if (l === "mine") out.push({ id: "hue", sub: true, name: "Hue", from: 0, to: 35 },
-                                   { id: "strength", sub: true, name: "Strength", from: 0, to: 10 },
-                                   { id: "bright", sub: true, name: "Brightness", from: 2, to: 10 })
-        if (Looks.moves(l)) out.push({ id: "moving", sub: true, name: "Moving colors", values: onOff })
+        if (l === "mine") out = out.concat(mixer("mine"))
+        // The phone's own rainbow always has its gaps.
+        if (l !== "original" || draft.phoneColor !== "rainbow") out.push({ id: "gap", name: "Gaps in the numbers", values: onOff })
+        if (Looks.moves(l)) out.push({ id: "moving", name: "Moving colors", values: onOff })
+        out.push({ id: "lineLook", name: "Line color", values: Looks.LINES })
+        if (draft.lineLook === "mine") out = out.concat(mixer("lineMine"))
+        out.push({ id: "effect", name: "Line effect", values: [["off", "Off"], ["wake", "Pulse when lit"], ["pulse", "Keep pulsing"], ["breathe", "Breathing"]] })
         out.push({ id: "messages", name: "Message icon", values: onOff },
                  { id: "others", name: "Other apps icon", values: onOff },
                  { id: "events", name: "Calendar icon", values: [["1", "Event today"], ["7", "Next 7 days"], ["30", "Next 30 days"], ["off", "Off"]] },
@@ -119,21 +138,22 @@ Page {
     }
     function label(r) {
         if (r.values) { var i = indexOf(r); return i < 0 ? "Not set" : r.values[i][1] }
-        return r.id === "hue" ? page.hue * 10 + "°" : page[r.id] * 10 + "%"
+        return mix[r.mix][r.part] * 10 + (r.part === 0 ? "°" : "%")
     }
     function change(i, by) {
         var r = rows[i]
         if (!r) return
         row = i
         if (!r.values) {
-            var n = page[r.id] + by
-            page[r.id] = r.id === "hue" ? (n + 36) % 36 : Math.max(r.from, Math.min(r.to, n))
-            storeMine()
+            var n = mix[r.mix][r.part] + by
+            setPart(r.mix, r.part, r.part === 0 ? (n + 36) % 36 : Math.max(r.from, Math.min(r.to, n)))
+            storeMine(r.mix)
             return
         }
         var at = indexOf(r), next = r.values[at < 0 ? 0 : (at + by + r.values.length) % r.values.length][0]
         put(r.id, next)
-        if (r.id === "look" && next === "mine" && Looks.hex(draft.mine, "") === "") storeMine()
+        if (r.id === "look" && next === "mine" && Looks.hex(draft.mine, "") === "") storeMine("mine")
+        if (r.id === "lineLook" && next === "mine" && Looks.hex(draft.lineMine, "") === "") storeMine("lineMine")
     }
     onStatusChanged: if (status === PageStatus.Active) keys.forceActiveFocus()
 
@@ -185,7 +205,7 @@ Page {
         clip: true
         contentHeight: list.height
         function reveal() {
-            var y = page.row * Theme.itemSizeExtraSmall, h = Theme.itemSizeExtraSmall
+            var y = page.row * page.rowHeight, h = page.rowHeight
             contentY = Math.max(0, Math.min(Math.max(Math.min(contentY, y), y + h - height), Math.max(0, list.height - height)))
         }
         Connections { target: page; onRowChanged: flick.reveal() }
@@ -198,23 +218,48 @@ Page {
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]
-                    width: list.width; height: Theme.itemSizeExtraSmall
+                    width: list.width; height: page.rowHeight
                     highlighted: down || page.row === index
-                    onClicked: page.change(index, 1)
-                    Label {
-                        id: name
-                        x: Theme.horizontalPageMargin + (line.r.sub ? Theme.paddingLarge : 0)
-                        anchors.verticalCenter: parent.verticalCenter
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: line.highlighted ? Theme.highlightColor : Theme.primaryColor
-                        text: line.r.name
+                    onClicked: page.row = index
+                    Column {
+                        anchors.centerIn: parent
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.pixelSize: Theme.fontSizeSmall * 0.8
+                            color: line.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                            text: line.r.name
+                        }
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.pixelSize: Theme.fontSizeSmall * 1.15
+                            color: line.highlighted ? Theme.highlightColor : Theme.primaryColor
+                            text: page.label(line.r)
+                        }
                     }
-                    Label {
-                        anchors { right: parent.right; rightMargin: Theme.horizontalPageMargin; verticalCenter: parent.verticalCenter }
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: line.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-                        text: "‹ " + page.label(line.r) + " ›"
+                    Repeater {
+                        model: [-1, 1]
+                        MouseArea {
+                            objectName: "arrow" + index
+                            x: modelData < 0 ? 0 : line.width - width
+                            width: 104; height: line.height
+                            onClicked: page.change(line.where, modelData)
+                            Timer { interval: 180; repeat: true; running: parent.held; triggeredOnStart: true; onTriggered: page.change(line.where, modelData) }
+                            property bool held
+                            onPressAndHold: held = true
+                            onReleased: held = false
+                            onCanceled: held = false
+                            Rectangle {
+                                anchors.fill: parent; anchors.margins: 6; radius: 10
+                                color: Theme.primaryColor; opacity: parent.pressed ? 0.35 : 0.1
+                            }
+                            Label {
+                                anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall * 2
+                                color: line.highlighted ? Theme.highlightColor : Theme.primaryColor
+                                text: modelData < 0 ? "‹" : "›"
+                            }
+                        }
                     }
+                    readonly property int where: index
                 }
             }
         }

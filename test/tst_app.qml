@@ -26,9 +26,16 @@ Rectangle {
       go("use"); keyClick(Qt.Key_Left); compare(p.preview.plain, true); compare(p.preview.messages, 0); verify(get(Looks.VIEW) !== Looks.STOCK); p.set(); compare(get(Looks.VIEW), Looks.STOCK); snap("app0") }
     function test_phone_color() { go("phoneColor"); keyClick(Qt.Key_Left); compare(get(Looks.PHONE_COLOR), "green"); compare(get("preview"), "yellow"); p.set(); compare(get(Looks.PHONE_COLOR), "yellow") }
     function test_picker() { on(); go("look"); keyClick(Qt.Key_Left); compare(p.draft.look, "mine"); var a = p.draft.mine; verify(/^#[0-9a-f]{6}$/.test(a), a)
-      go("hue"); for (var i = 0; i < 12; ++i) keyClick(Qt.Key_Right); verify(p.draft.mine !== a); compare(String(p.preview.ink), p.draft.mine); compare(get("mine"), undefined); p.set(); compare(get("mine"), p.draft.mine); snap("app2")
-      go("bright"); for (i = 0; i < 12; ++i) keyClick(Qt.Key_Left); compare(p.bright, 2)
-      p.hue = 5; p.strength = 7; p.bright = 8; p.storeMine(); p.hue = 0; p.strength = 0; p.bright = 10; p.readMine(); compare([p.hue, p.strength, p.bright].join(), "5,7,8") }
+      go("mine0"); for (var i = 0; i < 12; ++i) keyClick(Qt.Key_Right); verify(p.draft.mine !== a); compare(String(p.preview.ink), p.draft.mine); compare(get("mine"), undefined); p.set(); compare(get("mine"), p.draft.mine); snap("app2")
+      go("mine2"); for (i = 0; i < 12; ++i) keyClick(Qt.Key_Left); compare(p.mix.mine[2], 2); keyClick(Qt.Key_Right); compare(p.mix.mine[2], 3)
+      p.mix = { mine: [5, 7, 8], lineMine: [0, 10, 9] }; p.storeMine("mine"); p.mix = { mine: [0, 0, 10], lineMine: [0, 10, 9] }; p.readMine("mine"); compare(p.mix.mine.join(), "5,7,8") }
+    function arrows(o, y, out) { for (var i = 0; i < o.children.length; ++i) { var c = o.children[i]; if (/^arrow/.test(c.objectName)) { var at = c.mapToItem(win, 0, 0); if (Math.abs(at.y - y) < 2) out.push(c) } else arrows(c, y, out) } return out }
+    function test_touch() { on(); p.row = 0; wait(50); var a = arrows(p, 256 + p.rowHeight, []); compare(a.length, 2); verify(a[0].width >= 100 && a[0].height >= 80)
+      mouseClick(a[1]); compare(p.draft.look, "stripes"); compare(p.row, 1); mouseClick(a[1]); compare(p.draft.look, "wide"); mouseClick(a[0]); compare(p.draft.look, "stripes")
+      go("look"); keyClick(Qt.Key_Left); keyClick(Qt.Key_Left); compare(p.draft.look, "mine"); p.row = 0; wait(50); a = arrows(p, 256 + 2 * p.rowHeight, []); compare(p.rows[2].id, "mine0")
+      mousePress(a[1]); wait(1600); mouseRelease(a[1]); var h = p.mix.mine[0]; verify(h >= 18, h); wait(300); compare(p.mix.mine[0], h); mouseClick(a[0]); compare(p.mix.mine[0], h - 1) }
+    function test_lines() { on(); go("lineLook"); keyClick(Qt.Key_Left); compare(p.draft.lineLook, "mine"); go("lineMine0"); keyClick(Qt.Key_Right); compare(String(p.preview.lineInk), p.draft.lineMine); go("effect"); keyClick(Qt.Key_Right); compare(p.draft.effect, "wake"); go("gap"); keyClick(Qt.Key_Right); compare(p.preview.gap, true) }
+    function test_old_gaps() { Store.set(Looks.KEYS + "look", "gaps"); Store.set(Looks.VIEW, "/usr/share/harbour-originalplus/x/Face.qml"); p.read(); compare(p.draft.look, "stripes"); compare(p.draft.gap, "on"); compare(p.dirty, true) }
     function test_icons() { on(); go("look"); keyClick(Qt.Key_Right); go("moving"); keyClick(Qt.Key_Right); tryVerify(function () { return p.preview.shift > 0 })
       go("events"); keyClick(Qt.Key_Right); compare(p.draft.events, "7"); go("messages"); keyClick(Qt.Key_Right); compare(p.preview.messages, 0); compare(p.preview.others, 1); go("blink"); snap("app3") }
     function test_small() { on(); go("small"); keyClick(Qt.Key_Right); compare(p.draft.small, "clear"); compare(p.preview.clear, true); go("use"); keyClick(Qt.Key_Left); compare(p.preview.clear, false) }

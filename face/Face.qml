@@ -19,9 +19,12 @@ Rectangle {
 
     readonly property var chosen: draft || ({
         look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, alarm: alarm_.value, events: events_.value,
-        numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value
+        numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
+        gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value
     })
-    readonly property string look: String(chosen.look)
+    // Until 0.4 "gaps" was a look of its own.
+    readonly property string look: chosen.look === "gaps" ? "stripes" : String(chosen.look)
+    readonly property bool gap: !plain && (chosen.gap === "on" || chosen.look === "gaps") && !(original && phone === "rainbow")
     readonly property string phone: String(chosen.phoneColor)
     readonly property bool original: plain || look === "original" || Looks.name(look) === ""
     readonly property color ink: look === "mine" ? Looks.hex(chosen.mine, "#00d8a8") : Looks.hex(look, "#ffffff")
@@ -53,21 +56,40 @@ Rectangle {
     // out, and draw the battery number with thicker strokes.
     readonly property bool clear: !plain && chosen.small === "clear"
     property var gauge: null // the phone's own battery number, while ours stands in
-    function sharpen(parts) {
+    property var small: []   // the phone's small letters
+    property var circuit: null // the phone's drawing of the lines
+    function sort(parts) {
         for (var i = 0; i < parts.length; ++i) {
             var part = parts[i]
-            if (part.glyphs === undefined || part.ghostColor === undefined) { sharpen(part.children); continue }
-            if (part.glyphs === "time") continue
-            part.ghostColor = "transparent"
-            if (part.glyphs === "status") { gauge = part; part.visible = false }
+            if (typeof part.requestPaint === "function") circuit = part
+            else if (part.glyphs === undefined || part.ghostColor === undefined) sort(part.children)
+            else if (part.glyphs !== "time") small.push(part)
         }
     }
-    // Changing back loads the phone's file afresh, as it was.
-    onClearChanged: {
-        if (!screen.item) return
-        if (clear) sharpen(screen.item.children)
-        else { screen.active = false; screen.active = true }
+    function sharpen() {
+        gauge = null
+        for (var i = 0; i < small.length; ++i) {
+            var status = small[i].glyphs === "status"
+            // Off again: follow the phone's file as before, rather than load it afresh, which is slow.
+            small[i].ghostColor = clear ? "transparent" : status || small[i].glyphs === "small" ? Qt.binding(function () { return screen.item.unlitColor })
+                                                                                                : Qt.binding(function () { return screen.item.textGhostColor })
+            if (status) { small[i].visible = !clear; if (clear) gauge = small[i] }
+        }
     }
+    onClearChanged: sharpen()
+
+    // The board's lines on their own: another color, or light running through them.
+    readonly property color lineInk: chosen.lineLook === "mine" ? Looks.hex(chosen.lineMine, "#ff2020") : Looks.hex(chosen.lineLook, "#ffffff")
+    readonly property bool linesOwn: !plain && chosen.lineLook !== "same" && chosen.lineLook !== undefined
+    readonly property string effect: plain ? "off" : String(chosen.effect)
+    readonly property bool linesApart: !!circuit && (linesOwn || effect === "wake" || effect === "pulse" || effect === "breathe")
+    property int since // milliseconds since the light set out
+    readonly property bool glowing: lit && linesApart && (effect === "pulse" || effect === "breathe" || effect === "wake" && since < 1000)
+    function setOut() { since = 0 }
+    onLitChanged: if (lit) setOut()
+    onEffectChanged: setOut()
+    Timer { interval: 50; repeat: true; running: face.glowing; onTriggered: face.since += 50 }
+
     readonly property color topInk: !original ? "white" : phone === "rainbow" ? Looks.PHONE.red[1] : (Looks.PHONE[phone] || Looks.PHONE.red)[1]
 
     ConfigurationValue { id: look_; key: Looks.KEYS + "look"; defaultValue: "original" }
@@ -78,6 +100,10 @@ Rectangle {
     ConfigurationValue { id: events_; key: Looks.KEYS + "events"; defaultValue: "1" } // days ahead, or off
     ConfigurationValue { id: numbers_; key: Looks.KEYS + "numbers"; defaultValue: "after" }
     ConfigurationValue { id: small_; key: Looks.KEYS + "small"; defaultValue: "original" } // or clear
+    ConfigurationValue { id: gap_; key: Looks.KEYS + "gap"; defaultValue: "off" }
+    ConfigurationValue { id: lineLook_; key: Looks.KEYS + "lineLook"; defaultValue: "same" }
+    ConfigurationValue { id: lineMine_; key: Looks.KEYS + "lineMine"; defaultValue: "" }
+    ConfigurationValue { id: effect_; key: Looks.KEYS + "effect"; defaultValue: "off" } // wake, pulse or breathe
     ConfigurationValue { id: moving_; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink_; key: Looks.KEYS + "blink"; defaultValue: "off" }
     ConfigurationValue { id: phone_; key: Looks.PHONE_COLOR; defaultValue: "" }
@@ -93,8 +119,8 @@ Rectangle {
 
     Item {
         anchors.fill: parent
-        layer.enabled: !face.original
-        layer.effect: Tint { look: face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; letters: true; ringing: face.ringing }
+        layer.enabled: !face.original || face.gap
+        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing }
         Loader {
             id: screen
             anchors.fill: parent
@@ -104,8 +130,10 @@ Rectangle {
                 for (var i = 0; i < item.resources.length; ++i)
                     if (item.resources[i].key === Looks.PHONE_COLOR) face.reader = item.resources[i]
                 face.aim()
-                face.gauge = null
-                if (face.clear) face.sharpen(item.children)
+                face.small = []
+                face.circuit = null
+                face.sort(item.children)
+                if (face.clear) face.sharpen()
                 item.lit = Qt.binding(function () { return face.lit })
                 item.ringing = Qt.binding(function () { return face.ringing })
                 item.callerNumber = Qt.binding(function () { return face.callerNumber })
@@ -135,6 +163,25 @@ Rectangle {
         }
     }
 
+    // The lines, taken out of the phone's drawing and put back on top.
+    Loader {
+        anchors.fill: parent
+        active: face.linesApart
+        sourceComponent: Tint {
+            source: ShaderEffectSource { sourceItem: face.circuit; hideSource: true }
+            property variant source
+            opacity: 0.85 // as the phone's file draws them
+            look: face.linesOwn ? "mine" : face.original ? "" : face.look
+            mine: face.linesOwn ? face.lineInk : face.ink
+            peak: Looks.peak(face.base); shift: face.shift
+            outer: !face.sample
+            ring: !face.glowing || face.effect === "breathe" ? 1000 : face.effect === "wake" ? face.since * 0.15 : face.since % 2400 / 16
+            light: !face.glowing ? Qt.vector3d(1, 1, 0)
+                 : face.effect === "breathe" ? Qt.vector3d(1, 0.65 + 0.35 * Math.cos(face.since / 4000 * 2 * Math.PI), 0)
+                 : face.effect === "wake" ? Qt.vector3d(0, 1, 1.5) : Qt.vector3d(0.55, 0.55, 1.8)
+        }
+    }
+
     // Each on its own, so that a problem with one leaves the clock and the rest working.
     Loader { id: waiting; active: !face.sample; source: "Waiting.qml"; onLoaded: item.lit = Qt.binding(function () { return face.lit }) }
     Loader { id: alarms; active: !face.sample && chosen.alarm !== "off"; source: "Alarms.qml" }
@@ -159,9 +206,10 @@ Rectangle {
         layer.enabled: true
         // With the phone's own rainbow, the icons get its five stripes too.
         layer.effect: Tint {
-            look: !face.original ? face.look : face.phone === "rainbow" ? "stripes" : ""
+            look: !face.original ? face.look : face.phone === "rainbow" ? "stripes" : "plain"
             mine: !face.original ? face.ink : (Looks.PHONE[face.phone] || Looks.PHONE.red)[1]
             shift: face.shift
+            outer: !face.original && !face.sample
             tall: 11; start: icons.y
         }
         Row {
