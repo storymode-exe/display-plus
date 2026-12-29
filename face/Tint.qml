@@ -12,11 +12,12 @@ ShaderEffect {
     property real tall: 30
     property real start: 77
 
-    // The outer screen shows colors differently from the inside one: blue is nearly
-    // full from very little, and drowns out red. This makes up for it, for colors of
-    // our own. The stripes are sent as the phone sends its own.
+    // The outer screen shows colors differently from the inside one: dark red and
+    // green come out much lighter, and blue is nearly full from very little and
+    // stronger than both. This makes up for it, for a color of the person's own.
+    // The rainbows are sent as the phone sends its own.
     property bool outer
-    property real undo: outer && (kind === 0 || kind === 2) ? 1 : 0
+    property real undo: outer && kind === 0 ? 1 : 0
 
     readonly property bool plain: !Looks.moves(look)
     property color c0: plain ? mine : Looks.STRIPES[0]
@@ -64,17 +65,20 @@ ShaderEffect {
             return i < 1.0 ? c0.rgb : i < 2.0 ? c1.rgb : i < 3.0 ? c2.rgb : i < 4.0 ? c3.rgb : c4.rgb;
         }
         bool within(vec2 a, vec4 r) { return a.x >= r.x && a.x < r.y && a.y >= r.z && a.y < r.z + r.w; }
-        float b2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-        vec3 back(vec3 c, float level, vec2 a) {
-            float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
-            float k = smoothstep(-0.12, 0.0, c.b - max(c.r, c.g)) * (1.0 - smoothstep(0.18, 0.4, (hi - lo) / max(hi, 0.01))) * smoothstep(0.2, 0.5, hi);
-            // Beside blue, red needs more than its share. So does green in the sky blues, but not in the purples.
-            float blue = smoothstep(0.3, 0.9, c.b);
-            float r = pow(c.r, mix(0.85, 0.6, blue)), g = pow(c.g, mix(0.85, mix(0.8, 1.3, smoothstep(0.05, 0.3, c.r - c.g)), blue));
-            // Dim parts stay as dim as the phone's own, which are sent as they are.
-            float v = c.b * pow(level, 0.48) * 255.0, t = b2(0.5 * a) * 0.25 + b2(a);
-            float b = v <= 14.0 ? v : v < 140.0 ? floor(14.0 + (v - 14.0) / 21.0 + t) : 20.0 + (v - 140.0) * 235.0 / 115.0;
-            return vec3(r * level, g * level, mix(b / 255.0, hi * level, 0.8 * k));
+        // Fixed points: the phone's own orange, yellow, green and blue are sent as they are and
+        // look right, and its white is (1, .85, .63). In pinks and purples blue drowns the red:
+        // what is sent for hue 270 is what looked right on the phone.
+        vec3 back(vec3 c, float level) {
+            float hi = max(0.001, max(c.r, max(c.g, c.b))), lo = min(c.r, min(c.g, c.b));
+            c /= hi;
+            vec3 o = c * mix(vec3(1.0), vec3(1.0, 0.847, 0.627), lo / hi);
+            vec3 w = vec3(c.rg, c.b / 1.66);
+            w /= max(w.r, max(w.g, w.b));
+            // Blue is nearly full from very little.
+            float b = w.b < 0.55 ? w.b * 0.127 : 0.07 + (w.b - 0.55) * 2.067;
+            float m = smoothstep(0.0, 0.4, c.r - c.g) * smoothstep(0.0, 0.25, c.b - c.g);
+            o = mix(o, vec3(pow(w.r, 2.083), pow(w.g, 2.083), b), m);
+            return o / max(o.r, max(o.g, o.b)) * level * hi;
         }
         void main() {
             vec4 s = texture2D(source, qt_TexCoord0);
@@ -91,7 +95,7 @@ ShaderEffect {
             }
             float d = distance(a, vec2(64.0, 92.0)) - ring;
             float glow = mix(light.x, light.y, 1.0 - smoothstep(-8.0, 0.0, d)) + light.z * exp(-d * d / 130.0);
-            vec3 o = kind > 2.5 ? s.rgb : undo > 0.5 && level > 0.06 ? back(c, level, a) : c * level;
+            vec3 o = kind > 2.5 ? s.rgb : undo > 0.5 && level > 0.06 ? back(c, level) : c * level;
             o = min(o * gap * glow, vec3(1.0));
             gl_FragColor = vec4(o, max(s.a, max(o.r, max(o.g, o.b)))) * qt_Opacity;
         }"

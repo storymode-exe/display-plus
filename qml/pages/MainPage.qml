@@ -15,7 +15,7 @@ Page {
     property string stock: "file://" + Looks.STOCK
     readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, others: others,
                                   alarm: alarm, events: events, numbers: numbers, small: small, blink: blink,
-                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect })
+                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test })
     property var draft: ({})
     property var saved: ({})
     readonly property bool inUse: draft.use === "on"
@@ -37,6 +37,8 @@ Page {
     ConfigurationValue { id: lineLook; key: Looks.KEYS + "lineLook"; defaultValue: "same" }
     ConfigurationValue { id: lineMine; key: Looks.KEYS + "lineMine"; defaultValue: "" }
     ConfigurationValue { id: effect; key: Looks.KEYS + "effect"; defaultValue: "off" }
+    ConfigurationValue { id: test; key: Looks.KEYS + "test"; defaultValue: "off" }
+    ConfigurationValue { id: saves; key: Looks.KEYS + "saved"; defaultValue: "" } // the person's saved colors, with spaces between
     ConfigurationValue { id: moving; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink; key: Looks.KEYS + "blink"; defaultValue: "off" }
 
@@ -50,7 +52,14 @@ Page {
         for (var k in keep) d[k] = String(keep[k].value)
         saved = d
         // From earlier versions.
-        if (d.look !== Looks.now(d.look)) { d = JSON.parse(JSON.stringify(d)); if (d.look === "gaps") d.gap = "on"; d.look = Looks.now(d.look) }
+        if (d.look !== Looks.now(d.look) || d.lineLook !== Looks.now(d.lineLook)) {
+            d = JSON.parse(JSON.stringify(d))
+            if (d.look === "gaps") d.gap = "on"
+            if (Looks.hex(d.look, "") !== "") d.mine = Looks.full(d.look, "")
+            if (Looks.hex(d.lineLook, "") !== "") d.lineMine = Looks.full(d.lineLook, "")
+            d.look = Looks.now(d.look)
+            d.lineLook = Looks.now(d.lineLook)
+        }
         draft = d
         readMine("mine")
         readMine("lineMine")
@@ -64,8 +73,8 @@ Page {
     }
     SoftKeys.right: SoftKeyAction { text: "Set"; enabled: page.dirty; onTriggered: page.set() }
 
-    // My colors, each as hue 0-35 (tens of degrees) and strength 0-10.
-    property var mix: ({ mine: [16, 10], lineMine: [0, 10] })
+    // My colors, each as hue 0-71 (fives of degrees) and strength 0-10.
+    property var mix: ({ mine: [34, 10], lineMine: [0, 10] })
     function setPart(which, part, v) {
         var m = { mine: mix.mine.slice(), lineMine: mix.lineMine.slice() }
         m[which][part] = v
@@ -73,7 +82,7 @@ Page {
     }
     function hex2(v) { var s = Math.round(v * 255).toString(16); return s.length < 2 ? "0" + s : s }
     function storeMine(which) {
-        var m = mix[which], c = Qt.hsva(m[0] / 36, m[1] / 10, 1, 1)
+        var m = mix[which], c = Qt.hsva(m[0] / 72, m[1] / 10, 1, 1)
         put(which, "#" + hex2(c.r) + hex2(c.g) + hex2(c.b))
     }
     function readMine(which) {
@@ -82,7 +91,7 @@ Page {
         var r = parseInt(h.substr(1, 2), 16) / 255, g = parseInt(h.substr(3, 2), 16) / 255, b = parseInt(h.substr(5, 2), 16) / 255
         var hi = Math.max(r, g, b), d = hi - Math.min(r, g, b), a = 0
         if (d > 0) a = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4
-        if (d > 0) setPart(which, 0, Math.round(a * 6) % 36)
+        if (d > 0) setPart(which, 0, Math.round(a * 12) % 72)
         setPart(which, 1, hi > 0 ? Math.round(d / hi * 10) : 0)
     }
     // An update replaces the files under an app that is still open, which then goes
@@ -103,9 +112,23 @@ Page {
 
     readonly property var onOff: [["on", "On"], ["off", "Off"]]
     readonly property var phoneColors: Object.keys(Looks.PHONE).map(function (k) { return [k, Looks.PHONE[k][0]] })
+    // Saved colors are kept at once: they don't change the outer screen, so they don't wait for Set.
+    readonly property var savedColors: String(saves.value).split(" ").filter(function (c) { return Looks.hex(c, "") !== "" })
+    function isSaved(which) { return savedColors.indexOf(draft[which]) >= 0 }
+    function toggleSaved(which) {
+        var c = draft[which]
+        saves.value = (isSaved(which) ? savedColors.filter(function (s) { return s !== c }) : savedColors.concat(c)).join(" ")
+    }
+    function pickSaved(which, by) {
+        var n = savedColors.length, at = savedColors.indexOf(draft[which])
+        put(which, savedColors[at < 0 ? (by > 0 ? 0 : n - 1) : (at + by + n) % n])
+        readMine(which)
+    }
     function mixer(which) {
         var line = which === "lineMine" ? "Line " : "", n = line ? ["Line hue", "Line strength"] : ["Hue", "Strength"]
-        return n.map(function (name, i) { return { id: which + i, name: name, mix: which, part: i, from: 0, to: i === 0 ? 35 : 10 } })
+        var out = n.map(function (name, i) { return { id: which + i, name: name, mix: which, part: i, from: 0, to: i === 0 ? 71 : 10, of: which } })
+        if (savedColors.length) out.push({ id: which + "Saved", name: line + (line ? "saved color" : "Saved color"), of: which, pick: true })
+        return out.concat({ id: which + "Save", name: line ? "Line color" : "Color", of: which, act: true })
     }
     readonly property var rows: {
         var l = draft.look, out = [
@@ -128,7 +151,8 @@ Page {
                  { id: "alarm", name: "Alarm bell", values: onOff },
                  { id: "numbers", name: "Icon numbers", values: [["after", "After the icon"], ["before", "Before the icon"], ["off", "Off"]] },
                  { id: "small", name: "Clearer text", values: [["original", "Off"], ["clear", "Small text"], ["all", "Everything"]] },
-                 { id: "blink", name: "Blink new icons", values: onOff })
+                 { id: "blink", name: "Blink new icons", values: onOff },
+                 { id: "test", name: "Color test", values: onOff })
         return out
     }
     function indexOf(r) {
@@ -137,16 +161,20 @@ Page {
         return -1
     }
     function label(r) {
+        if (r.pick) { var k = savedColors.indexOf(draft[r.of]); return k < 0 ? savedColors.length + " saved" : k + 1 + " of " + savedColors.length }
         if (r.values) { var i = indexOf(r); return i < 0 ? "Not set" : r.values[i][1] }
-        return mix[r.mix][r.part] * 10 + (r.part === 0 ? "°" : "%")
+        if (r.act) return isSaved(r.of) ? "Remove from saved" : "Save this color"
+        return r.part === 0 ? mix[r.mix][0] * 5 + "°" : mix[r.mix][1] * 10 + "%"
     }
     function change(i, by) {
         var r = rows[i]
         if (!r) return
         row = i
+        if (r.act) { toggleSaved(r.of); return }
+        if (r.pick) { pickSaved(r.of, by); return }
         if (!r.values) {
             var n = mix[r.mix][r.part] + by
-            setPart(r.mix, r.part, r.part === 0 ? (n + 36) % 36 : Math.max(r.from, Math.min(r.to, n)))
+            setPart(r.mix, r.part, r.part === 0 ? (n + 72) % 72 : Math.max(r.from, Math.min(r.to, n)))
             storeMine(r.mix)
             return
         }
@@ -216,15 +244,22 @@ Page {
             Repeater {
                 // As many as there can be, the rest hidden: a tap that changes how many rows
                 // there are must not take away the row being tapped.
-                model: 20
+                model: 24
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]
                     width: list.width; height: page.rowHeight
                     visible: index < page.rows.length
                     highlighted: down || page.row === index
-                    onClicked: page.row = index
+                    onClicked: if (r.act) page.change(index, 1); else page.row = index
+                    Rectangle {
+                        anchors { right: words.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        visible: !!line.r.of && (!!line.r.act || !!line.r.pick)
+                        width: 28; height: 28; radius: 14
+                        color: line.r.of ? Looks.full(page.draft[line.r.of], "#ffffff") : "black"
+                    }
                     Column {
+                        id: words
                         anchors.centerIn: parent
                         Label {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -243,6 +278,7 @@ Page {
                         model: [-1, 1]
                         MouseArea {
                             objectName: "arrow" + index
+                            visible: !line.r.act
                             x: modelData < 0 ? 0 : line.width - width
                             width: 104; height: line.height
                             onClicked: page.change(line.where, modelData)

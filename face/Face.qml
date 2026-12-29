@@ -20,13 +20,13 @@ Rectangle {
     readonly property var chosen: draft || ({
         look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, alarm: alarm_.value, events: events_.value,
         numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
-        gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value
+        gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value
     })
     readonly property string look: Looks.now(chosen.look)
     readonly property bool gap: !plain && (chosen.gap === "on" || chosen.look === "gaps") && !(original && phone === "rainbow")
     readonly property string phone: String(chosen.phoneColor)
     readonly property bool original: plain || look === "original" || Looks.name(look) === ""
-    readonly property color ink: look === "mine" ? Looks.full(chosen.mine, "#00d8a8") : Looks.hex(look, "#ffffff")
+    readonly property color ink: Looks.own(chosen.look, chosen.mine, "#00ffc6")
     readonly property int messages: plain || chosen.messages === "off" ? 0 : sample ? sample.messages : waiting.item ? waiting.item.messages : 0
     readonly property int others: plain || chosen.others === "off" ? 0 : sample ? sample.others : waiting.item ? waiting.item.others : 0
     readonly property bool alarm: plain || chosen.alarm === "off" ? false : sample ? !!sample.alarm : !!alarms.item && alarms.item.armed
@@ -89,7 +89,7 @@ Rectangle {
     onClearChanged: sharpen()
 
     // The board's lines on their own: another color, or light running through them.
-    readonly property color lineInk: chosen.lineLook === "mine" ? Looks.full(chosen.lineMine, "#ff2020") : Looks.hex(chosen.lineLook, "#ffffff")
+    readonly property color lineInk: Looks.own(chosen.lineLook, chosen.lineMine, "#ff0000")
     readonly property bool linesOwn: !plain && chosen.lineLook !== "same" && chosen.lineLook !== undefined
     readonly property string effect: plain ? "off" : String(chosen.effect)
     readonly property bool linesApart: !!circuit && (linesOwn || effect === "wake" || effect === "pulse" || effect === "breathe")
@@ -122,6 +122,7 @@ Rectangle {
     ConfigurationValue { id: lineLook_; key: Looks.KEYS + "lineLook"; defaultValue: "same" }
     ConfigurationValue { id: lineMine_; key: Looks.KEYS + "lineMine"; defaultValue: "" }
     ConfigurationValue { id: effect_; key: Looks.KEYS + "effect"; defaultValue: "off" } // wake, pulse or breathe
+    ConfigurationValue { id: test_; key: Looks.KEYS + "test"; defaultValue: "off" }
     ConfigurationValue { id: moving_; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink_; key: Looks.KEYS + "blink"; defaultValue: "off" }
     ConfigurationValue { id: phone_; key: Looks.PHONE_COLOR; defaultValue: "" }
@@ -262,4 +263,6 @@ Rectangle {
             Pixels { visible: face.alarm && face.privacy; rows: Looks.BELL }
         }
     }
+
+    Loader { anchors.fill: parent; active: !face.plain && chosen.test === "on" && !face.ringing; source: "Chart.qml" }
 }

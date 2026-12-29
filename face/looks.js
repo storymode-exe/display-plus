@@ -16,19 +16,17 @@ var STRIPES = ["#eb0000", "#ff6800", "#f5c000", "#18c418", "#00b4fb"]
 var LOOKS = [
     ["original", "Original"],
     ["stripes", "All-over stripes"], ["down", "Rainbow Horizontal"], ["across", "Rainbow Vertical"],
-    ["#ffb000", "Amber"], ["#ff5a3c", "Coral"], ["#ff4fa0", "Pink"], ["#ff28e0", "Magenta"], ["#b050ff", "Purple"],
-    ["#9a90ff", "Lavender"], ["#5a50ff", "C64 blue"], ["#30a0ff", "Sky"], ["#00f0ff", "Cyan"], ["#00d8a8", "Teal"],
-    ["#70ffb0", "Mint"], ["#a0ff20", "Lime"], ["#e8ff50", "Lemon"], ["#ffffff", "Bright white"],
     ["mine", "My color"]
 ]
 
 // Colors for the board's lines on their own.
-var LINES = [["same", "Same as the rest"], ["#ff2020", "Red"], ["#ff8000", "Orange"], ["#ffe000", "Yellow"], ["#20d020", "Green"], ["#2060ff", "Blue"]]
-    .concat(LOOKS.filter(function (l) { return l[0].charAt(0) === "#" })).concat([["mine", "My color"]])
+var LINES = [["same", "Same as the rest"], ["mine", "My color"]]
 
 function hex(v, other) { v = String(v); return /^#[0-9a-fA-F]{6}$/.test(v) ? v : other }
 // Choices from earlier versions that have since moved.
-function now(look) { return look === "gaps" ? "stripes" : look === "wide" ? "down" : String(look) }
+function now(look) { return look === "gaps" ? "stripes" : look === "wide" ? "down" : hex(look, "") !== "" ? "mine" : String(look) }
+// The color itself: until 0.6 there were ready-made ones, kept as the look.
+function own(look, mine, other) { return full(hex(look, "") !== "" ? look : mine, other) }
 // A color of the person's own, always at full brightness: dimmer ones can't be read.
 function full(v, other) {
     var h = hex(v, other), c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) }), hi = Math.max(c[0], c[1], c[2])
