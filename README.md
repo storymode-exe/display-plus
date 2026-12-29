@@ -51,3 +51,7 @@ This relies on how Sailfish OS 5.3 works today, and an update could change it.
 ## License
 
 MIT. Display+ is unofficial, and is not made or endorsed by Commodore or Jolla.
+
+## AI disclosure
+
+Display+ was made with AI. Claude, by Anthropic, wrote the code, the tests and this page, and drew the icons. storymode-exe came up with the app, directed the design, and tested it on a real Callback 8020.
