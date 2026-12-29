@@ -1,0 +1,3 @@
+module com.jolla.lipstick
+JollaNotificationListModel 0.1 JollaNotificationListModel.qml
+singleton Notes 0.1 Notes.qml

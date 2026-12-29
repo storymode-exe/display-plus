@@ -1,0 +1,8 @@
+module Sailfish.Silica
+singleton Theme 1.0 Theme.qml
+PageStatus 1.0 PageStatus.qml
+Page 1.0 Page.qml
+Label 1.0 Label.qml
+BackgroundItem 1.0 BackgroundItem.qml
+SilicaFlickable 1.0 SilicaFlickable.qml
+VerticalScrollDecorator 1.0 VerticalScrollDecorator.qml

@@ -1,0 +1,3 @@
+module org.nemomobile.calendar.lightweight
+CalendarEventsModel 1.0 CalendarEventsModel.qml
+singleton Diary 1.0 Diary.qml
