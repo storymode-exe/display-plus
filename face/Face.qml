@@ -69,7 +69,16 @@ Rectangle {
             else letters.push(part)
         }
     }
+    // The phone's own way of drawing a letter, to draw the small ones again.
+    readonly property string home: stock.replace(/[^\/]*$/, "")
+    property Component glyph: null
+    FontLoader { id: lettering; source: face.glyph ? face.home + "VfdNovaCondensed.otf" : "" }
     function sharpen() {
+        if ((clear === "clear" || clear === "all") && !glyph) {
+            var made = Qt.createComponent(home + "VfdGlyph.qml")
+            if (made.status === Component.Ready) glyph = made
+        }
+
         var ours = {}
         if (clear !== "clear" && clear !== "all" && !sharpened) return
         sharpened = true
@@ -79,9 +88,10 @@ Rectangle {
             part.ghostColor = off ? "transparent" : g === "status" || g === "small" ? Qt.binding(function () { return screen.item.unlitColor })
                                                                                      : Qt.binding(function () { return screen.item.textGhostColor })
             // The caller's name is a "date" too, of nine letters, and can hold any letter.
+            // If an update moves the phone's letters, they stay as they are.
             if (g === "status" || g === "period" || g === "date" && part.cells !== 9) {
-                part.opacity = off ? 0 : 1
-                if (off) ours[g] = part
+                part.opacity = off && glyph ? 0 : 1
+                if (off && glyph) ours[g] = part
             }
         }
         redrawn = ours
@@ -169,7 +179,7 @@ Rectangle {
             rows: Looks.BELL
             ink: face.topInk
         }
-        Written { part: face.redrawn.status || null; step: 9; x: part ? part.x + 1 : 0; y: 12; ink: face.topInk }
+        Written { part: face.redrawn.status || null; glyph: face.glyph; family: lettering.name; x: part ? part.x : 0; y: part ? part.y : 0; ink: face.topInk }
         // If an update ever moves the phone's own file, there is still a clock.
         Text {
             id: spare
@@ -194,8 +204,8 @@ Rectangle {
             outer: !face.original && !face.sample
             whole: face.original || face.gap
         }
-        Written { part: face.redrawn.date || null; step: 13; x: 28; y: 54 }
-        Written { part: face.redrawn.period || null; step: 8; x: 56; y: 114 }
+        Written { part: face.redrawn.date || null; glyph: face.glyph; family: lettering.name; x: part ? part.x : 0; y: part ? part.y : 0 }
+        Written { part: face.redrawn.period || null; glyph: face.glyph; family: lettering.name; x: part ? part.x - 3 : 0; y: part ? part.y : 0 }
     }
 
     // The lines, taken out of the phone's drawing and put back on top.
@@ -265,5 +275,10 @@ Rectangle {
         }
     }
 
-    Loader { anchors.fill: parent; active: !face.plain && chosen.test === "on" && !face.ringing; source: "Chart.qml" }
+    readonly property string test: Looks.tested(chosen.test)
+    Loader {
+        anchors.fill: parent
+        active: !face.plain && face.test !== "off" && !face.ringing
+        sourceComponent: Chart { kind: face.test; mine: face.ink; outer: !face.sample }
+    }
 }

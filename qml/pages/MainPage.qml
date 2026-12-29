@@ -60,6 +60,7 @@ Page {
             d.look = Looks.now(d.look)
             d.lineLook = Looks.now(d.lineLook)
         }
+        if (d.test !== Looks.tested(d.test)) { d = JSON.parse(JSON.stringify(d)); d.test = Looks.tested(d.test) }
         draft = d
         readMine("mine")
         readMine("lineMine")
@@ -152,7 +153,7 @@ Page {
                  { id: "numbers", name: "Icon numbers", values: [["after", "After the icon"], ["before", "Before the icon"], ["off", "Off"]] },
                  { id: "small", name: "Clearer text", values: [["original", "Off"], ["clear", "Small text"], ["all", "Everything"]] },
                  { id: "blink", name: "Blink new icons", values: onOff },
-                 { id: "test", name: "Color test", values: onOff })
+                 { id: "test", name: "Color test", values: Looks.TESTS })
         return out
     }
     function indexOf(r) {

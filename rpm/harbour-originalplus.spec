@@ -1,5 +1,5 @@
 Name:       harbour-originalplus
-Version:    0.7.1
+Version:    0.8.0
 Release:    1
 Summary:    More colors and icons for the Callback's original outer screen
 License:    MIT
@@ -14,7 +14,7 @@ Requires:   nemo-qml-plugin-configuration-qt5
 
 %description
 Keeps the Commodore Callback 8020's own outer screen and adds to it: more
-colors, a color picker, rainbows, and icons that count waiting messages and
+colors of your own, rainbows, and icons that count waiting messages and
 other notifications. Changes no system files.
 
 %install

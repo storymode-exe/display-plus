@@ -22,6 +22,9 @@ var LOOKS = [
 // Colors for the board's lines on their own.
 var LINES = [["same", "Same as the rest"], ["mine", "My color"]]
 
+// The color test's pages.
+var TESTS = [["off", "Off"], ["hues", "All hues"], ["warm", "Pinks to yellows"], ["cool", "Yellows to purples"], ["strength", "Strengths of My color"]]
+function tested(v) { v = String(v); for (var i = 0; i < TESTS.length; ++i) if (TESTS[i][0] === v) return v; return v === "on" ? "hues" : "off" }
 function hex(v, other) { v = String(v); return /^#[0-9a-fA-F]{6}$/.test(v) ? v : other }
 // Choices from earlier versions that have since moved.
 function now(look) { return look === "gaps" ? "stripes" : look === "wide" ? "down" : hex(look, "") !== "" ? "mine" : String(look) }
@@ -31,6 +34,31 @@ function own(look, mine, other) { return full(hex(look, "") !== "" ? look : mine
 function full(v, other) {
     var h = hex(v, other), c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) }), hi = Math.max(c[0], c[1], c[2])
     return hi === 0 ? "#ffffff" : "#" + c.map(function (n) { var t = Math.round(n * 255 / hi).toString(16); return t.length < 2 ? "0" + t : t }).join("")
+}
+// What to send the outer screen for a color, as [red, green, blue, warmth], 0 to 1. The screen shows dark
+// green far lighter than a PC does, and blue nearly full from very little. Tuned to what looked right on
+// the phone, square by square: orange (hue 30) is 255,64,0, pink (300) is 255,0,160 and purple (270) 176,0,255.
+// The phone's own colors land at hue 0, 39, 53, 120 and 197. Its white is 255,216,160.
+function sent(h) {
+    var c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255 })
+    var hi = Math.max(c[0], c[1], c[2]) || 1, lo = Math.min(c[0], c[1], c[2]) / hi
+    var o = c.map(function (v) { return lo > 0.999 ? 1 : (v / hi - lo) / (1 - lo) }), r = o[0], g = o[1], b = o[2], t
+    if (lo <= 0.999) {
+        if (b < 0.004 && r >= g) g = Math.pow(g, 2)
+        else if (b < 0.004) { t = Math.max(0, Math.min(1, (r - 0.4) / 0.5)); r = Math.pow(r, 1 + 1.05 * t * t * (3 - 2 * t)) }
+        else if (g < 0.004) {
+            t = b > r ? r : 2 - b // 0 blue, 1 magenta, 2 red
+            r = Math.min(1, t < 0.5 ? 1.38 * t : 0.69 + (t - 0.5) * 1.24)
+            b = t < 0.75 ? 1 : t < 1 ? 1 - (t - 0.75) * 1.492 : 0.627 * Math.pow(2 - t, 1.6)
+        }
+    }
+    // Paler: toward white, and only the palest toward the phone's own, warmer white.
+    t = lo * lo
+    var white = [1, 1 - 0.153 * t, 1 - 0.373 * t]
+    o = [r, g, b].map(function (v, n) { return v * (1 - lo) + white[n] * lo })
+    hi = Math.max(o[0], o[1], o[2])
+    t = Math.max(0, Math.min(1, (r - 0.6) / 0.3))
+    return [o[0] / hi, o[1] / hi, o[2] / hi, t * (1 - lo)]
 }
 function moves(look) { return look === "stripes" || look === "down" || look === "across" }
 function name(look) { for (var i = 0; i < LOOKS.length; ++i) if (LOOKS[i][0] === look) return LOOKS[i][1]; return "" }
@@ -65,49 +93,14 @@ var DIGITS = {
     "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."]
 }
 function digits(n) {
-    var s = n > 99 ? "99+" : String(n), out = []
+    return number(n > 99 ? "99+" : String(n))
+}
+function number(s) {
+    var out = []
     for (var y = 0; y < 7; ++y) {
         var row = []
         for (var i = 0; i < s.length; ++i) row.push(DIGITS[s[i]][y])
         out.push(row.join("."))
-    }
-    return out
-}
-// Digits of seven thick segments, 7 by 12, for a battery number that is easy to read.
-var SEGMENTS = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "S": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "-": "g" }
-// The letters of the months and AM and PM in the same size. Each letter is twelve rows.
-var LETTERS = {
-    "A": ".#####. ####### ##...## ##...## ##...## ####### ####### ##...## ##...## ##...## ##...## ##...##",
-    "B": "######. ####### ##...## ##...## ##...## ######. ######. ##...## ##...## ##...## ####### ######.",
-    "C": ".#####. ####### ##...## ##..... ##..... ##..... ##..... ##..... ##..... ##...## ####### .#####.",
-    "D": "######. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### ######.",
-    "E": "####### ####### ##..... ##..... ##..... ######. ######. ##..... ##..... ##..... ####### #######",
-    "F": "####### ####### ##..... ##..... ##..... ######. ######. ##..... ##..... ##..... ##..... ##.....",
-    "G": ".#####. ####### ##...## ##..... ##..... ##.#### ##.#### ##...## ##...## ##...## ####### .#####.",
-    "J": ".....## .....## .....## .....## .....## .....## .....## ##...## ##...## ##...## ####### .#####.",
-    "L": "##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ####### #######",
-    "M": "##...## ###.### ####### ####### ##.#.## ##.#.## ##...## ##...## ##...## ##...## ##...## ##...##",
-    "N": "##...## ##...## ###..## ###..## ####.## ##.#.## ##.#### ##..### ##..### ##...## ##...## ##...##",
-    "O": ".#####. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",
-    "P": "######. ####### ##...## ##...## ##...## ####### ######. ##..... ##..... ##..... ##..... ##.....",
-    "R": "######. ####### ##...## ##...## ##...## ####### ######. ##.##.. ##..##. ##..##. ##...## ##...##",
-    "T": "####### ####### ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###..",
-    "U": "##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",
-    "V": "##...## ##...## ##...## ##...## ##...## ##...## ##...## .##.##. .##.##. ..###.. ..###.. ...#...",
-    "Y": "##...## ##...## ##...## ##...## .##.##. .#####. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.."
-}
-function segments(ch) {
-    if (LETTERS[ch]) return LETTERS[ch].split(" ")
-    var on = SEGMENTS[ch] || "", out = []
-    function has(s) { return on.indexOf(s) >= 0 }
-    for (var y = 0; y < 12; ++y) {
-        var row = ""
-        for (var x = 0; x < 7; ++x) {
-            var bar = y < 2 ? "a" : y > 9 ? "d" : y === 5 || y === 6 ? "g" : ""
-            var left = x < 2 && y > 0 && y < 11 && has(y < 6 ? "f" : "e"), right = x > 4 && y > 0 && y < 11 && has(y < 6 ? "b" : "c")
-            row += left || right || bar && x > 0 && x < 6 && has(bar) ? "#" : "."
-        }
-        out.push(row)
     }
     return out
 }
