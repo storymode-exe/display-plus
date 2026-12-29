@@ -2,3 +2,4 @@ module Nemo.DBus
 DBusInterface 2.0 DBusInterface.qml
 DBus 2.0 DBus.qml
 singleton Clock 2.0 Clock.qml
+singleton Shimmer 2.0 Shimmer.qml

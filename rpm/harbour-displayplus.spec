@@ -1,6 +1,6 @@
 Name:       harbour-displayplus
 Version:    1.0.0
-Release:    1
+Release:    2
 Summary:    More colors and icons for the Callback's original outer screen
 License:    MIT
 BuildArch:  noarch

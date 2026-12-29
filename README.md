@@ -44,7 +44,8 @@ This relies on how Sailfish OS 5.3 works today, and an update could change it.
 
 ## Thanks
 
-- Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and music, how to keep the display lit, and how to package a screen like this.
+- Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and music, and how to package a screen like this.
+- Lights for the Callback (hozemigel, MIT), for how to keep the outer screen lit.
 - Callback Front Screen Editor (darkuni, MIT), whose redrawing of the original screen is the test picture.
 
 ## License

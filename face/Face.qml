@@ -137,13 +137,8 @@ Rectangle {
     readonly property var track: !ours || ringing || chosen.music !== "on" ? null : sample ? sample.track || null : playing.item && playing.item.active ? playing.item : null
     readonly property bool taken: calling || !!track
     readonly property vector4d room: taken ? Qt.vector4d(0, 128, 52, 59) : Qt.vector4d(0, 0, 0, 0)
-    // Kept lit while something plays, if the person wants that. The home screen lights the
-    // display, not this file: its privacyWake timer holds it lit for a moment, then lets it go
-    // out as usual, so it is started again and again. If an update takes that timer away, the
-    // display just goes dark as before. The way to do this is from Callback Front Screen (MIT).
+    // Kept lit while something plays, if the person wants that. See Stay.qml.
     readonly property bool staying: !sample && !!track && track.going && chosen.musicStay === "on"
-    function light() { try { if (typeof privacyWake !== "undefined") privacyWake.restart() } catch (e) { console.warn("can't keep the display lit:", e) } }
-    Timer { interval: 6000; repeat: true; triggeredOnStart: true; running: face.staying; onTriggered: face.light() }
     onTakenChanged: { tick = 0; sharpen() }
     property int tick
     Timer { interval: 350; repeat: true; running: face.lit && !!stage.item && stage.item.scrolls; onTriggered: ++face.tick }
@@ -357,6 +352,9 @@ Rectangle {
             Pixels { visible: face.alarm && face.privacy; rows: Looks.BELL }
         }
     }
+
+    // On top, since it draws.
+    Loader { z: 1; active: !face.sample && !face.plain && chosen.music === "on" && chosen.musicStay === "on"; source: "Stay.qml"; onLoaded: item.face = face }
 
     readonly property string test: Looks.tested(chosen.test)
     Loader {
