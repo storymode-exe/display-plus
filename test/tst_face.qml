@@ -32,6 +32,9 @@ Rectangle {
       wait(200); compare(f.messages, 4); compare(f.others, 2)
       set("messages", "off"); compare(f.messages, 0); compare(f.others, 2)
       Notes.list = []; wait(200); compare(f.others, 0) }
+    function test_missed_calls() { function call(n) { return entry.createObject(win, { itemCount: n, userRemovable: true, appIcon: "image://theme/icon-lock-missed-call", hints: { "x-nemo-feedback": "call_exists" } }) }
+      Notes.list = [call(1), call(2), note("x-nemo.email")]; wait(200); compare(f.calls, 3); compare(f.others, 1); compare(f.messages, 0); set("calls", "off"); compare(f.calls, 0); compare(f.others, 1); set("calls", "on")
+      f.sample = { messages: 120, calls: 120, others: 120, event: true, alarm: true }; snap("missed_full"); f.sample = { messages: 3, calls: 2, others: 1, event: true, alarm: true }; snap("missed") }
     function test_call_passes_through() { f.callerName = "Ada"; f.ringing = true; Notes.list = [note("x")]; wait(200); var i = grabImage(f); compare(i.red(60, 133) + i.green(60, 133), 0); snap("call") }
     // As the phone's message service sends them since categories went away.
     function test_plain_sms() {
@@ -39,7 +42,7 @@ Rectangle {
       var chat = entry.createObject(win, { itemCount: 2, userRemovable: true, hints: { "x-nemo-feedback": "chat_exists" } })
       var voice = entry.createObject(win, { itemCount: 1, userRemovable: true, appIcon: "icon-lock-voicemail", hints: { "x-nemo-feedback": "sms,sms_exists" } })
       var call = entry.createObject(win, { itemCount: 1, userRemovable: true, appIcon: "icon-lock-missed-call", hints: { "x-nemo-feedback": "call_exists" } })
-      Notes.list = [sms, chat, voice, call]; wait(200); compare(f.messages, 3); compare(f.others, 2) }
+      Notes.list = [sms, chat, voice, call]; wait(200); compare(f.messages, 3); compare(f.others, 1); compare(f.calls, 1) }
     function test_alarm() {
       compare(f.alarm, false); Clock.all = { 5: "countdown", 6: "event" }; compare(f.alarm, false)
       Clock.all = { 5: "countdown", 7: "clock" }; compare(f.alarm, true); snap("alarm")

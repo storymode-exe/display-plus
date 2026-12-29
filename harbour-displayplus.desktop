@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Display+
+Exec=sailfish-qml harbour-displayplus
+Icon=harbour-displayplus
+
+[X-Sailjail]
+Permissions=
+OrganizationName=displayplus
+ApplicationName=displayplus

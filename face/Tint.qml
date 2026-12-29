@@ -36,6 +36,7 @@ ShaderEffect {
     // rainbow cuts them, with a dark row between. Lines, icons and the top bar stay whole:
     // a gap would swallow them. Each is x from, x to, y from, height; a call has other rows.
     property bool ringing
+    property vector4d hole: none // where the icons are: no lines behind them. x from, x to, y from, height
     property bool board // the lines are in the picture
     property real lines: board && !ringing ? 1 : 0
     property bool cut
@@ -62,7 +63,7 @@ ShaderEffect {
         uniform vec4 c0; uniform vec4 c1; uniform vec4 c2; uniform vec4 c3; uniform vec4 c4;
         uniform float kind; uniform float peak; uniform float shift; uniform float vivid; uniform float solid; uniform float ring; uniform float lines;
         uniform vec3 place; uniform vec3 light;
-        uniform vec4 row0; uniform vec4 row1; uniform vec4 row2;
+        uniform vec4 hole; uniform vec4 row0; uniform vec4 row1; uniform vec4 row2;
         vec3 at(float i) {
             i = mod(i + 0.01, 5.0);
             return i < 1.0 ? c0.rgb : i < 2.0 ? c1.rgb : i < 3.0 ? c2.rgb : i < 4.0 ? c3.rgb : c4.rgb;
@@ -77,6 +78,7 @@ ShaderEffect {
         void main() {
             vec4 s = texture2D(source, qt_TexCoord0);
             vec2 a = qt_TexCoord0 * vec2(128.0, 160.0);
+            bool clear = hole.w > 0.0 && within(a, hole);
             float level = min(1.0, max(s.r, max(s.g, s.b)) / peak);
             vec2 at0 = qt_TexCoord0;
             if (lines > 0.5 && kind > 0.5 && kind < 1.5) at0.y = whole(a.x, floor(a.y)) / 160.0;
@@ -88,6 +90,7 @@ ShaderEffect {
                 if (solid < 0.5 && y - i * band > band - 1.0) { s.rgb *= min(1.0, 0.022 / max(level, 0.001)); level = min(level, 0.022); } // down to the near-black behind the letters, as the phone does
                 if (kind > 0.5 && kind < 1.5 && level > 0.06) c = at(floor(i + shift * 5.0));
             }
+            if (clear) { s *= min(1.0, 0.022 / max(level, 0.001)); level = min(level, 0.022); }
             float d = distance(a, vec2(64.0, 92.0)) - ring;
             float glow = mix(light.x, light.y, 1.0 - smoothstep(-8.0, 0.0, d)) + light.z * exp(-d * d / 130.0);
             vec3 o = kind > 2.5 ? s.rgb : c * mix(level, smoothstep(0.1, 0.7, level), vivid);

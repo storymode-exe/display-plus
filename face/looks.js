@@ -3,7 +3,7 @@
 var VIEW = "/desktop/lipstick-jolla-home/aux_display_view"
 var PHONE_COLOR = "/desktop/lipstick-jolla-home/aux_display_color"
 var STOCK = "/usr/share/feature-commodore/auxdisplay/AuxDisplay.qml"
-var KEYS = "/apps/harbour-originalplus/"
+var KEYS = "/apps/harbour-displayplus/"
 
 // The phone's own choices, with the brightest channel of each, so that a new
 // color comes out equally bright whichever one the phone is set to.
@@ -75,9 +75,15 @@ function isMessage(category, icon, sound) {
     return /^x-nemo\.messaging\./.test(category) || /icon-[a-z]+-(sms|chat|message)/.test(icon) || /(^|,)(sms|chat)(_exists)?(,|$)/.test(sound)
 }
 
+// Whether it is a missed call, which is known by its icon in the same way.
+function isMissedCall(category, icon) { return /^x-nemo\.call\.missed/.test(category) || /icon-[a-z]+-missed-call/.test(icon) }
+
 // Pixel art: one string a row, # is lit.
 var ENVELOPE = ["###############", "##...........##", "#.#.........#.#", "#..#.......#..#", "#...#.....#...#", "#....#...#....#",
                 "#...#.###.#...#", "#..#.......#..#", "#.#.........#.#", "##...........##", "###############"]
+// An arrow turned back above a receiver on its hook.
+var MISSED = ["..####.......", "..##......#..", "..#.#....#...", "..#..#..#....", "......##.....", ".............",
+              "..#########..", ".###########.", "#####...#####", "####.....####", ".##.......##."]
 var BELL = [".....#.....", "...#####...", "..#.....#..", "..#.....#..", "..#.....#..", "..#.....#..", "..#.....#..",
             ".#.......#.", "###########", "...........", "....###...."]
 var APPS = ["####...####", "#..#...#..#", "#..#...#..#", "####...####", "...........", "...........", "...........",

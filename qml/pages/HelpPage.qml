@@ -8,7 +8,7 @@ Page {
     property bool moved // the person has scrolled
     readonly property var topics: [
         { of: [], name: "Getting around", text: "Up and down pick an option. Left and right change it, and so do the big arrows. Hold an arrow to move faster.\n\nThe picture at the top shows your changes. The outer screen stays as it was until you press Set, the right key. Leave without Set and your changes are dropped.\n\nPress * for this page. It opens at the option you are on." },
-        { of: ["use"], name: "Outer screen", text: "Default face is Commodore's own screen with nothing added. Original Plus is the same screen with the options below. You can switch back at any time." },
+        { of: ["use"], name: "Outer screen", text: "Default face is Commodore's own screen with nothing added. Display+ is the same screen with the options below. You can switch back at any time." },
         { of: ["look", "phoneColor"], name: "Color", text: "Original keeps Commodore's colors. Phone's color, below it, is the same choice as in the phone's settings.\n\nAll-over stripes puts the five rainbow stripes on everything, not only the numbers. Rainbow Horizontal and Rainbow Vertical blend from one color to the next.\n\nMy color lets you mix your own." },
         { of: ["mine0", "mine1", "mineSaved", "mineSave"], name: "My color", text: "Hue goes around the color wheel. Strength goes from white at 0% to full color at 100%.\n\nCommodore's own colors are near these hues:\nRed 0, orange 38, yellow 53, green 120, blue 197.\n\nSave this color keeps it in your list, right away. Saved color goes through the list. To take one out, go to it and pick Remove from saved." },
         { of: ["gap"], name: "Gaps in the numbers", text: "Cuts thin dark lines through the clock, the date and AM/PM, as in Commodore's Rainbow. Clearer text leaves them out of the small letters." },
@@ -16,12 +16,13 @@ Page {
         { of: ["lineLook", "lineMine0", "lineMine1", "lineMineSaved", "lineMineSave"], name: "Line color", text: "The circuit lines in the background can have a color of their own. Pick My color here, then set its hue and strength. Saved colors are shared with My color above." },
         { of: ["effect"], name: "Line effect", text: "Pulse when lit sends two waves of light through the lines when the outer screen comes on. Keep pulsing repeats them. Breathing slowly dims and brightens the lines.\n\nThe lines are a little darker between waves." },
         { of: ["messages"], name: "Message icon", text: "An envelope with the number of new texts and chat messages. While a conversation is open on the phone, its messages are not counted." },
+        { of: ["calls"], name: "Missed call icon", text: "A phone with an arrow and the number of missed calls. It goes away once you have seen or cleared them on the phone." },
         { of: ["others"], name: "Other apps icon", text: "Four small squares with the number of other notifications waiting." },
         { of: ["events"], name: "Calendar icon", text: "Shows when there is something in your calendar today, or in the next 7 or 30 days." },
         { of: ["alarm"], name: "Alarm bell", text: "A bell at the top when an alarm is set on the phone's clock." },
         { of: ["numbers"], name: "Icon numbers", text: "Puts the count after the icon, before it, or leaves it out." },
         { of: ["small"], name: "Clearer text", text: "The original shows the unlit parts of each letter faintly, which can blur small text.\n\nSmall text makes the battery, the date and AM/PM solid. Everything also removes the faint parts behind the clock." },
-        { of: ["blink"], name: "Blink new icons", text: "The message and other apps icons blink for about five seconds when something new arrives." },
+        { of: ["blink"], name: "Blink new icons", text: "The message, missed call and other apps icons blink for about five seconds when something new arrives." },
         { of: ["test"], name: "Color test", text: "Fills the outer screen with colors, each with its number, to help you choose a hue or strength for My color. Press Set to see it there.\n\nIt covers the clock, so turn it Off and press Set when you are done." }
     ]
     readonly property int picked: { for (var i = 0; i < topics.length; ++i) if (topics[i].of.indexOf(at) >= 0) return i; return 0 }

@@ -1,9 +1,11 @@
-Name:       harbour-originalplus
-Version:    0.9.0
+Name:       harbour-displayplus
+Version:    0.10.0
 Release:    1
 Summary:    More colors and icons for the Callback's original outer screen
 License:    MIT
 BuildArch:  noarch
+Provides:   harbour-originalplus = %{version}
+Obsoletes:  harbour-originalplus < 0.10
 Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   libsailfishapp-launcher
 Requires:   nemo-qml-plugin-configuration-qt5
@@ -14,7 +16,7 @@ Requires:   nemo-qml-plugin-configuration-qt5
 
 %description
 Keeps the Commodore Callback 8020's own outer screen and adds to it: more
-colors of your own, rainbows, and icons that count waiting messages and
+colors of your own, rainbows, and icons that count messages, missed calls and
 other notifications. Changes no system files.
 
 %install
@@ -34,17 +36,18 @@ done
 find %{buildroot} -type d -exec chmod 755 {} +
 find %{buildroot} -type f -exec chmod 644 {} +
 
-# After an update, move the phone on to this version's files if it uses ours.
+# Move the phone on to this version's files if it uses ours. The app was called Original Plus
+# until 0.9: the first time, take over its choices too. Its own removal comes after this.
 %post
-if [ "$1" -ge 2 ]; then
-  for run in /run/user/*; do
-    [ -S "$run/dbus/user_bus_socket" ] || continue
-    su -s /bin/sh "$(stat -c %U "$run")" -c '
-      export DBUS_SESSION_BUS_ADDRESS="unix:path='"$run"'/dbus/user_bus_socket"
-      k=/desktop/lipstick-jolla-home/aux_display_view
-      case "$(dconf read $k)" in */harbour-originalplus/*) dconf write $k "\"%{_datadir}/%{name}/face-%{version}-%{release}/Face.qml\"" ;; esac' </dev/null || :
-  done
-fi
+for run in /run/user/*; do
+  [ -S "$run/dbus/user_bus_socket" ] || continue
+  su -s /bin/sh "$(stat -c %U "$run")" -c '
+    export DBUS_SESSION_BUS_ADDRESS="unix:path='"$run"'/dbus/user_bus_socket"
+    old=/apps/harbour-originalplus/ new=/apps/harbour-displayplus/
+    if [ -z "$(dconf list $new)" ] && [ -n "$(dconf list $old)" ]; then dconf dump $old | dconf load $new; fi
+    k=/desktop/lipstick-jolla-home/aux_display_view
+    case "$(dconf read $k)" in */harbour-displayplus/*|*/harbour-originalplus/*) dconf write $k "\"%{_datadir}/%{name}/face-%{version}-%{release}/Face.qml\"" ;; esac' </dev/null || :
+done
 :
 
 # On removal, give the phone its own screen back if ours is in use.
@@ -55,7 +58,7 @@ if [ "$1" = 0 ]; then
     su -s /bin/sh "$(stat -c %U "$run")" -c '
       export DBUS_SESSION_BUS_ADDRESS="unix:path='"$run"'/dbus/user_bus_socket"
       k=/desktop/lipstick-jolla-home/aux_display_view
-      case "$(dconf read $k)" in */harbour-originalplus/*) dconf reset $k ;; esac' </dev/null || :
+      case "$(dconf read $k)" in */harbour-displayplus/*) dconf reset $k ;; esac' </dev/null || :
   done
 fi
 :

@@ -3,6 +3,6 @@ import Sailfish.Silica 1.0
 
 ApplicationWindow {
     initialPage: Qt.resolvedUrl("pages/MainPage.qml")
-    cover: Component { CoverBackground { Label { anchors.centerIn: parent; text: "Original Plus" } } }
+    cover: Component { CoverBackground { Label { anchors.centerIn: parent; text: "Display+" } } }
     allowedOrientations: Orientation.Portrait
 }

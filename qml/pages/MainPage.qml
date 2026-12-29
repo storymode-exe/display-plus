@@ -11,9 +11,9 @@ Page {
     id: page
     property int row: 0
     readonly property int rowHeight: Math.max(84, Theme.itemSizeExtraSmall)
-    property string face: "/usr/share/harbour-originalplus/face-" + Version.V + "/Face.qml"
+    property string face: "/usr/share/harbour-displayplus/face-" + Version.V + "/Face.qml"
     property string stock: "file://" + Looks.STOCK
-    readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, others: others,
+    readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, calls: calls, others: others,
                                   alarm: alarm, events: events, numbers: numbers, small: small, blink: blink,
                                   gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test })
     property var draft: ({})
@@ -28,6 +28,7 @@ Page {
     ConfigurationValue { id: look; key: Looks.KEYS + "look"; defaultValue: "original" }
     ConfigurationValue { id: mine; key: Looks.KEYS + "mine"; defaultValue: "" }
     ConfigurationValue { id: messages; key: Looks.KEYS + "messages"; defaultValue: "on" }
+    ConfigurationValue { id: calls; key: Looks.KEYS + "calls"; defaultValue: "on" }
     ConfigurationValue { id: others; key: Looks.KEYS + "others"; defaultValue: "on" }
     ConfigurationValue { id: alarm; key: Looks.KEYS + "alarm"; defaultValue: "on" }
     ConfigurationValue { id: events; key: Looks.KEYS + "events"; defaultValue: "1" }
@@ -48,7 +49,7 @@ Page {
 
     function put(id, v) { var n = {}; for (var k in draft) n[k] = draft[k]; n[id] = v; draft = n }
     function read() {
-        var d = { use: String(view.value).indexOf("/harbour-originalplus/") >= 0 ? "on" : "off" }
+        var d = { use: String(view.value).indexOf("/harbour-displayplus/") >= 0 ? "on" : "off" }
         for (var k in keep) d[k] = String(keep[k].value)
         saved = d
         // From earlier versions.
@@ -133,7 +134,7 @@ Page {
     }
     readonly property var rows: {
         var l = draft.look, out = [
-            { id: "use", name: "Outer screen", values: [["off", "Default face"], ["on", "Original Plus"]] }
+            { id: "use", name: "Outer screen", values: [["off", "Default face"], ["on", "Display+"]] }
         ]
         // The phone's own screen has only its own color to choose.
         if (!inUse) return out.concat({ id: "phoneColor", name: "Color", values: phoneColors })
@@ -147,6 +148,7 @@ Page {
         if (draft.lineLook === "mine") out = out.concat(mixer("lineMine"))
         out.push({ id: "effect", name: "Line effect", values: [["off", "Off"], ["wake", "Pulse when lit"], ["pulse", "Keep pulsing"], ["breathe", "Breathing"]] })
         out.push({ id: "messages", name: "Message icon", values: onOff },
+                 { id: "calls", name: "Missed call icon", values: onOff },
                  { id: "others", name: "Other apps icon", values: onOff },
                  { id: "events", name: "Calendar icon", values: [["1", "Event today"], ["7", "Next 7 days"], ["30", "Next 30 days"], ["off", "Off"]] },
                  { id: "alarm", name: "Alarm bell", values: onOff },
@@ -240,7 +242,7 @@ Page {
                 active: Qt.application.active // built afresh on each return to the app
                 source: "file://" + page.face
                 onLoaded: {
-                    item.sample = { messages: 3, others: 1, alarm: true, event: true }
+                    item.sample = { messages: 3, calls: 1, others: 1, alarm: true, event: true }
                     item.draft = Qt.binding(function () { return page.draft })
                     item.stock = page.stock
                     item.plain = Qt.binding(function () { return !page.inUse })
@@ -267,7 +269,7 @@ Page {
             Repeater {
                 // As many as there can be, the rest hidden: a tap that changes how many rows
                 // there are must not take away the row being tapped.
-                model: 24
+                model: 25
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]

@@ -10,21 +10,24 @@ Item {
     property bool lit
     property int messages
     property int others
+    property int calls // missed
     signal arrived
     onLitChanged: if (lit) later.restart() // in case a change went unnoticed
 
     function count() {
-        var m = 0, o = 0
+        var m = 0, o = 0, c = 0
         for (var i = 0; i < notes.count; ++i) {
             var entry = notes.objectAt(i), n = entry ? entry.note : null
             // Not passing pop-ups, nor ones that can't be cleared, such as "USB connected".
             if (!n || n.isTransient || /\.preview$/.test(n.category) || !n.userRemovable) continue
             var k = Math.max(1, n.itemCount || 1)
-            if (Looks.isMessage(String(n.category || ""), String(n.appIcon || ""), String((n.hints || {})["x-nemo-feedback"] || ""))) m += k; else o += k
+            if (Looks.isMissedCall(String(n.category || ""), String(n.appIcon || ""))) c += k
+            else if (Looks.isMessage(String(n.category || ""), String(n.appIcon || ""), String((n.hints || {})["x-nemo-feedback"] || ""))) m += k; else o += k
         }
-        var more = m > messages || o > others
+        var more = m > messages || o > others || c > calls
         messages = m
         others = o
+        calls = c
         if (more) arrived()
     }
 

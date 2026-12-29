@@ -25,7 +25,7 @@ Rectangle {
       p.set(); compare(get("look"), "stripes"); compare(get("numbers"), "before"); compare(get(Looks.VIEW), p.face); compare(p.dirty, false); compare(get(Looks.PHONE_COLOR), "green")
       go("look"); keyClick(Qt.Key_Left); compare(p.dirty, true); keyClick(Qt.Key_Right); compare(p.dirty, false) }
     function test_default_face() {
-      Store.set(Looks.VIEW, "/usr/share/harbour-originalplus/x/Face.qml"); p.read(); compare(p.inUse, true); compare(p.preview.plain, false); verify(ids().indexOf("events") > 0)
+      Store.set(Looks.VIEW, "/usr/share/harbour-displayplus/x/Face.qml"); p.read(); compare(p.inUse, true); compare(p.preview.plain, false); verify(ids().indexOf("events") > 0)
       go("use"); keyClick(Qt.Key_Left); compare(p.preview.plain, true); compare(p.preview.messages, 0); verify(get(Looks.VIEW) !== Looks.STOCK); p.set(); compare(get(Looks.VIEW), Looks.STOCK); snap("app0") }
     function test_phone_color() { go("phoneColor"); keyClick(Qt.Key_Left); compare(get(Looks.PHONE_COLOR), "green"); compare(get("preview"), "yellow"); p.set(); compare(get(Looks.PHONE_COLOR), "yellow") }
     function test_picker() { on(); go("look"); keyClick(Qt.Key_Left); compare(p.draft.look, "mine"); var a = p.draft.mine; verify(/^#[0-9a-f]{6}$/.test(a), a)
@@ -38,14 +38,14 @@ Rectangle {
       go("look"); keyClick(Qt.Key_Left); keyClick(Qt.Key_Left); compare(p.draft.look, "mine"); p.row = 0; wait(50); a = arrows(p, 256 + 2 * p.rowHeight, []); compare(p.rows[2].id, "mine0")
       mousePress(a[1]); wait(1600); mouseRelease(a[1]); var h = p.mix.mine[0]; verify(h >= 18, h); wait(300); compare(p.mix.mine[0], h); mouseClick(a[0]); compare(p.mix.mine[0], h - 1) }
     function test_lines() { on(); go("lineLook"); keyClick(Qt.Key_Left); compare(p.draft.lineLook, "mine"); go("lineMine0"); keyClick(Qt.Key_Right); compare(String(p.preview.lineInk), p.draft.lineMine); go("effect"); keyClick(Qt.Key_Right); compare(p.draft.effect, "wake"); go("gap"); keyClick(Qt.Key_Right); compare(p.preview.gap, true) }
-    function test_old_gaps() { Store.set(Looks.KEYS + "look", "gaps"); Store.set(Looks.VIEW, "/usr/share/harbour-originalplus/x/Face.qml"); p.read(); compare(p.draft.look, "stripes"); compare(p.draft.gap, "on"); compare(p.dirty, true); Store.set(Looks.KEYS + "look", "wide"); p.read(); compare(p.draft.look, "down") }
+    function test_old_gaps() { Store.set(Looks.KEYS + "look", "gaps"); Store.set(Looks.VIEW, "/usr/share/harbour-displayplus/x/Face.qml"); p.read(); compare(p.draft.look, "stripes"); compare(p.draft.gap, "on"); compare(p.dirty, true); Store.set(Looks.KEYS + "look", "wide"); p.read(); compare(p.draft.look, "down") }
     // Back and forth, by touch and with every option on: nothing breaks, and the row tapped lives on.
     function test_back_and_forth() { on(); go("effect"); keyClick(Qt.Key_Right); go("small"); keyClick(Qt.Key_Right)
-      for (var i = 0; i < 8; ++i) { p.row = 0; wait(20); var a = arrows(p, 256, []); mouseClick(a[0]); compare(p.inUse, false); mouseClick(a[1]); compare(p.inUse, true); a = arrows(p, 256 + p.rowHeight, []); var n = p.rows.length; mouseClick(a[1]); mouseClick(a[0]); compare(p.draft.look, "original") } verify(p.rows.length <= 24) }
+      for (var i = 0; i < 8; ++i) { p.row = 0; wait(20); var a = arrows(p, 256, []); mouseClick(a[0]); compare(p.inUse, false); mouseClick(a[1]); compare(p.inUse, true); a = arrows(p, 256 + p.rowHeight, []); var n = p.rows.length; mouseClick(a[1]); mouseClick(a[0]); compare(p.draft.look, "original") } verify(p.rows.length <= 25) }
     function test_saved() { on(); go("look"); keyClick(Qt.Key_Left); var a = p.draft.mine; go("mineSave"); compare(p.label(p.rows[p.row]), "Save this color"); keyClick(Qt.Key_Return); compare(get("saved"), a); compare(p.label(p.rows[p.rows.length && ids().split(",").indexOf("mineSave")]), "Remove from saved")
       go("mine0"); for (var i = 0; i < 9; ++i) keyClick(Qt.Key_Right); var b = p.draft.mine; go("mineSave"); keyClick(Qt.Key_Return); compare(get("saved"), a + " " + b)
       go("mineSaved"); keyClick(Qt.Key_Left); compare(p.draft.mine, a); compare(p.label(p.rows[p.row]), "1 of 2"); snap("app5"); go("lineLook"); keyClick(Qt.Key_Right); go("lineMineSaved"); keyClick(Qt.Key_Right); compare(p.draft.lineMine, a)
-      go("mineSave"); keyClick(Qt.Key_Return); compare(get("saved"), b); compare(get("mine"), undefined); verify(p.rows.length <= 24) }
+      go("mineSave"); keyClick(Qt.Key_Return); compare(get("saved"), b); compare(get("mine"), undefined); verify(p.rows.length <= 25) }
     function test_old_color() { Store.set(Looks.KEYS + "look", "#b050ff"); p.read(); compare(p.draft.look, "mine"); compare(p.draft.mine, "#b050ff"); compare(p.dirty, true) }
     // Every option has its place on the help page, which opens there.
     function test_help() { on(); keyClick(Qt.Key_Asterisk); compare(win.pushed.at, "use"); win.pushed = null; mouseClick(p, 480 - 40, 40); compare(win.pushed.at, "use"); snap("app6")

@@ -13,12 +13,12 @@ Rectangle {
     property string callerName
 
     property string stock: "file://" + Looks.STOCK
-    property var sample: null // { messages, others, alarm, event } in the app's preview
+    property var sample: null // { messages, calls, others, alarm, event } in the app's preview
     property var draft: null  // in the app's preview: choices that aren't set yet, by the names below
     property bool plain    // the preview of the phone's own screen, with nothing added
 
     readonly property var chosen: draft || ({
-        look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, alarm: alarm_.value, events: events_.value,
+        look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, calls: calls_.value, alarm: alarm_.value, events: events_.value,
         numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
         gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value
     })
@@ -29,6 +29,7 @@ Rectangle {
     readonly property color ink: Looks.own(chosen.look, chosen.mine, "#00ffc6")
     readonly property int messages: plain || chosen.messages === "off" ? 0 : sample ? sample.messages : waiting.item ? waiting.item.messages : 0
     readonly property int others: plain || chosen.others === "off" ? 0 : sample ? sample.others : waiting.item ? waiting.item.others : 0
+    readonly property int calls: plain || chosen.calls === "off" ? 0 : sample ? sample.calls || 0 : waiting.item ? waiting.item.calls : 0
     readonly property bool alarm: plain || chosen.alarm === "off" ? false : sample ? !!sample.alarm : !!alarms.item && alarms.item.armed
     readonly property bool event: plain || chosen.events === "off" ? false : sample ? !!sample.event : !!events.item && events.item.count > 0
     readonly property bool privacy: !!alarms.item && alarms.item.privacy
@@ -121,12 +122,15 @@ Rectangle {
         onTriggered: { var t = Date.now(); face.since += Math.max(0, Math.min(120, t - face.ticked)); face.ticked = t }
     }
 
+    readonly property vector4d hole: ringing || icons.width < 1 ? Qt.vector4d(0, 0, 0, 0) : icons.x > 26 ? Qt.vector4d(icons.x - 2, icons.x + icons.width + 2, icons.y - 2, 16)
+                                    : Qt.vector4d(4, 124, icons.y - 2, 16) // among the lines at the sides: end them all alike
     readonly property color topInk: !original ? "white" : phone === "rainbow" ? Looks.PHONE.red[1] : (Looks.PHONE[phone] || Looks.PHONE.red)[1]
 
     ConfigurationValue { id: look_; key: Looks.KEYS + "look"; defaultValue: "original" }
     ConfigurationValue { id: mine_; key: Looks.KEYS + "mine"; defaultValue: "" }
     ConfigurationValue { id: messages_; key: Looks.KEYS + "messages"; defaultValue: "on" }
     ConfigurationValue { id: others_; key: Looks.KEYS + "others"; defaultValue: "on" }
+    ConfigurationValue { id: calls_; key: Looks.KEYS + "calls"; defaultValue: "on" }
     ConfigurationValue { id: alarm_; key: Looks.KEYS + "alarm"; defaultValue: "on" }
     ConfigurationValue { id: events_; key: Looks.KEYS + "events"; defaultValue: "1" } // days ahead, or off
     ConfigurationValue { id: numbers_; key: Looks.KEYS + "numbers"; defaultValue: "after" }
@@ -153,7 +157,7 @@ Rectangle {
         anchors.fill: parent
         layer.smooth: true // as the phone draws its lines, if the screen is ever not dot for dot
         layer.enabled: true // always: turning it on and off as the phone's file does the same with its own is asking for trouble
-        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing; board: true }
+        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing; board: true; hole: face.hole }
         Loader {
             id: screen
             anchors.fill: parent
@@ -226,7 +230,7 @@ Rectangle {
             look: face.linesOwn ? "mine" : face.original ? "" : face.look
             mine: face.linesOwn ? face.lineInk : face.ink
             peak: Looks.peak(face.base); shift: face.shift
-            outer: !face.sample; board: true; ringing: face.ringing
+            outer: !face.sample; board: true; ringing: face.ringing; hole: face.hole
             // When lit: wait for the display to come up, then two rings, and the lines come up with them.
             readonly property int t: face.since - 600
             ring: !face.glowing || face.effect === "breathe" ? 1000 : face.effect === "wake" ? (t < 0 ? -30 : t % 1900 / 12 - 20) : face.since % 2400 / 16
@@ -270,7 +274,9 @@ Rectangle {
             id: icons
             anchors.horizontalCenter: parent.horizontalCenter
             y: 130 // under AM/PM
-            spacing: String(face.messages).length + String(face.others).length > 4 ? 3 : 8
+            // Three long counts only fit closer together.
+            spacing: String(face.messages).length + String(face.others).length + String(face.calls).length > 5 ? 3 : 8
+            Badge { icon: Looks.MISSED; count: face.calls; numbers: String(chosen.numbers); opacity: face.blinks % 2 ? 0 : 1 }
             Badge { icon: Looks.ENVELOPE; count: face.messages; numbers: String(chosen.numbers); opacity: face.blinks % 2 ? 0 : 1 }
             Badge { icon: Looks.APPS; count: face.others; numbers: String(chosen.numbers); opacity: face.blinks % 2 ? 0 : 1 }
             Pixels { visible: face.event; rows: Looks.CALENDAR }
