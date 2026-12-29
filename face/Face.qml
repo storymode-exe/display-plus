@@ -21,7 +21,7 @@ Rectangle {
         look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, calls: calls_.value, alarm: alarm_.value, events: events_.value,
         numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
         gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value, call: call_.value,
-        music: music_.value, musicUnder: musicUnder_.value, musicShow: musicShow_.value
+        music: music_.value, musicUnder: musicUnder_.value, musicShow: musicShow_.value, charge: charge_.value
     })
     readonly property string look: Looks.now(chosen.look)
     readonly property bool gap: !plain && (chosen.gap === "on" || chosen.look === "gaps") && !(original && phone === "rainbow")
@@ -33,6 +33,9 @@ Rectangle {
     readonly property int calls: plain || chosen.calls === "off" ? 0 : sample ? sample.calls || 0 : waiting.item ? waiting.item.calls : 0
     readonly property bool alarm: plain || chosen.alarm === "off" ? false : sample ? !!sample.alarm : !!alarms.item && alarms.item.armed
     readonly property bool event: plain || chosen.events === "off" ? false : sample ? !!sample.event : !!events.item && events.item.count > 0
+    // bolt, bars, both or off
+    readonly property string charge: plain || !chosen.charge || !(sample ? sample.charging : power.item && power.item.charging) ? "off" : String(chosen.charge)
+    property var battery: null // the outline of the battery in the phone's drawing; without it, nothing is added
     readonly property bool privacy: !!alarms.item && alarms.item.privacy
     readonly property alias stockStatus: screen.status
     property real shift
@@ -73,6 +76,10 @@ Rectangle {
             else if (part.glyphs === undefined || part.ghostColor === undefined) sort(part.children)
             else letters.push(part)
         }
+    }
+    function findBattery(parts) {
+        for (var i = 0; i < parts.length; ++i) if (parts[i].width === 23 && parts[i].height === 14 && parts[i].radius === 2) return parts[i]
+        return null
     }
     // The phone's own way of drawing a letter, to draw the small ones again.
     readonly property string home: stock.replace(/[^\/]*$/, "")
@@ -164,6 +171,7 @@ Rectangle {
     ConfigurationValue { id: music_; key: Looks.KEYS + "music"; defaultValue: "off" }
     ConfigurationValue { id: musicUnder_; key: Looks.KEYS + "musicUnder"; defaultValue: "artist" }
     ConfigurationValue { id: musicShow_; key: Looks.KEYS + "musicShow"; defaultValue: "left" }
+    ConfigurationValue { id: charge_; key: Looks.KEYS + "charge"; defaultValue: "bolt" }
     ConfigurationValue { id: moving_; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink_; key: Looks.KEYS + "blink"; defaultValue: "off" }
     ConfigurationValue { id: phone_; key: Looks.PHONE_COLOR; defaultValue: "" }
@@ -195,6 +203,7 @@ Rectangle {
                 face.sharpened = false
                 face.redrawn = {}
                 face.circuit = null
+                face.battery = face.findBattery(item.children)
                 face.sort(item.children)
                 face.letters = face.letters.slice() // so that what depends on it notices
                 face.sharpen()
@@ -212,6 +221,17 @@ Rectangle {
             ink: face.topInk
         }
         Written { part: face.redrawn.status || null; glyph: face.glyph; family: lettering.name; x: part ? part.x : 0; y: part ? part.y : 0; ink: face.topInk }
+        Charging {
+            visible: !!face.battery && face.charge !== "off"
+            x: face.battery ? face.battery.x : 0; y: face.battery ? face.battery.y : 0
+            bars: face.charge === "bars" || face.charge === "both"
+            bolt: face.charge === "bolt" || face.charge === "both"
+            lit: face.lit; example: !!face.sample
+            level: face.battery ? screen.item.batteryLevel : 0
+            ink: face.topInk
+            dim: face.battery ? screen.item.unlitColor : "black"
+            faint: face.battery ? screen.item.unlitOpacity * 0.9 : 0
+        }
         // If an update ever moves the phone's own file, there is still a clock.
         Text {
             id: spare
@@ -287,6 +307,7 @@ Rectangle {
 
     // Each on its own, so that a problem with one leaves the clock and the rest working.
     Loader { id: waiting; active: !face.sample; source: "Waiting.qml"; onLoaded: item.lit = Qt.binding(function () { return face.lit }) }
+    Loader { id: power; active: !face.sample && chosen.charge !== "off"; source: "Power.qml" }
     Loader { id: alarms; active: !face.sample && chosen.alarm !== "off"; source: "Alarms.qml" }
     Loader {
         id: events

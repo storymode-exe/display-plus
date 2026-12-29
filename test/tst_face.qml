@@ -2,6 +2,7 @@ import QtQuick 2.6
 import QtTest 1.0
 import Nemo.Configuration 1.0
 import com.jolla.lipstick 0.1
+import org.nemomobile.systemsettings 1.0
 import Nemo.DBus 2.0
 import org.nemomobile.calendar.lightweight 1.0
 import Sailfish.Policy 1.0
@@ -16,7 +17,7 @@ Rectangle {
     name: "Face"; when: windowShown; property var f
     function set(k, v) { Store.set(k.charAt(0) === "/" ? k : Looks.KEYS + k, v) }
     function note(c, n, t, stuck) { return entry.createObject(win, { category: c, itemCount: n || 1, isTransient: !!t, userRemovable: !stuck }) }
-    function init() { Store.all = ({}); Notes.list = []; Clock.all = ({}); Diary.total = 0; Diary.updates = 0; AccessPolicy.privacyModeActive = false; f = made.createObject(win); tryCompare(f, "stockStatus", Loader.Ready); wait(150) }
+    function init() { Charger.on = false; Charger.level = 85; Store.all = ({}); Notes.list = []; Clock.all = ({}); Diary.total = 0; Diary.updates = 0; AccessPolicy.privacyModeActive = false; f = made.createObject(win); tryCompare(f, "stockStatus", Loader.Ready); wait(150) }
     function cleanup() { f.destroy(); wait(20) }
     function px(x, y) { var i = grabImage(f); return [Math.round(i.red(x, y)), Math.round(i.green(x, y)), Math.round(i.blue(x, y))] }
     function snap(n) { wait(200); grabImage(f).save("/tmp/op/test/out/" + n + ".png") }
@@ -54,6 +55,7 @@ Rectangle {
       set("events", "7"); compare(Diary.span, 6)
       var u = Diary.updates; f.lit = false; f.lit = true; compare(Diary.updates, u + 1)
       set("events", "off"); compare(f.event, false) }
+    function test_charging() { compare(f.charge, "off"); var a = grabImage(f); Charger.on = true; compare(f.charge, "bolt"); set("charge", "off"); compare(f.charge, "off"); wait(100); verify(a.equals(grabImage(f))); set("charge", "both"); compare(f.charge, "both"); f.plain = true; compare(f.charge, "off"); f.plain = false; Charger.on = false; compare(f.charge, "off") }
     function test_plain() { f.sample = { messages: 3, others: 1, alarm: true, event: true }; set("look", "#ff28e0"); f.plain = true; compare(f.original, true); compare(f.messages, 0); compare(f.alarm, false); compare(f.event, false); snap("plain") }
     function test_blink() { set("blink", "on"); Notes.list = [note("x")]; wait(150); verify(f.blinks > 0); tryCompare(f, "blinks", 0, 7000) }
     function test_moving() { set("look", "down"); wait(250); compare(f.shift, 0); set("moving", "on"); wait(350); verify(f.shift > 0 && f.shift < 0.5); set("moving", "off"); wait(50); set("moving", "reverse"); wait(250); verify(f.shift > 0.5); f.lit = false; wait(150); compare(f.shift, 0) }

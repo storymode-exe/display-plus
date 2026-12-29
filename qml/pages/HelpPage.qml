@@ -20,6 +20,7 @@ Page {
         { of: ["others"], name: "Other apps icon", text: "Four small squares with the number of other notifications waiting." },
         { of: ["events"], name: "Calendar icon", text: "Shows when there is something in your calendar today, or in the next 7 or 30 days." },
         { of: ["alarm"], name: "Alarm bell", text: "A bell at the top when an alarm is set on the phone's clock." },
+        { of: ["charge"], name: "While charging", text: "Shows on the battery at the top that the phone is charging: a lightning bolt over it, bars that keep filling up, or both. The bars start from the real charge, and stop at 100%.\n\nOriginal shows only the charge, as Commodore does.\n\nThe picture at the top shows an example while you are on this option." },
         { of: ["numbers"], name: "Icon numbers", text: "Puts the count after the icon, before it, or leaves it out." },
         { of: ["small"], name: "Clearer text", text: "The original shows the unlit parts of each letter faintly, which can blur small text.\n\nSmall text makes the battery, the date and AM/PM solid. Everything also removes the faint parts behind the clock." },
         { of: ["blink"], name: "Blink new icons", text: "The message, missed call and other apps icons blink for about five seconds when something new arrives." },
