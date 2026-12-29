@@ -55,7 +55,7 @@ Rectangle {
       set("events", "7"); compare(Diary.span, 6)
       var u = Diary.updates; f.lit = false; f.lit = true; compare(Diary.updates, u + 1)
       set("events", "off"); compare(f.event, false) }
-    function test_charging() { compare(f.charge, "off"); var a = grabImage(f); Charger.on = true; compare(f.charge, "bolt"); set("charge", "off"); compare(f.charge, "off"); wait(100); verify(a.equals(grabImage(f))); set("charge", "both"); compare(f.charge, "both"); f.plain = true; compare(f.charge, "off"); f.plain = false; Charger.on = false; compare(f.charge, "off") }
+    function test_charging() { compare(f.charge, "off"); var a = grabImage(f); Charger.on = true; compare(f.charge, "bolt"); set("charge", "off"); compare(f.charge, "off"); wait(100); verify(a.equals(grabImage(f))); set("charge", "bars"); compare(f.charge, "bars"); f.plain = true; compare(f.charge, "off"); f.plain = false; Charger.on = false; compare(f.charge, "off") }
     function test_plain() { f.sample = { messages: 3, others: 1, alarm: true, event: true }; set("look", "#ff28e0"); f.plain = true; compare(f.original, true); compare(f.messages, 0); compare(f.alarm, false); compare(f.event, false); snap("plain") }
     function test_blink() { set("blink", "on"); Notes.list = [note("x")]; wait(150); verify(f.blinks > 0); tryCompare(f, "blinks", 0, 7000) }
     function test_moving() { set("look", "down"); wait(250); compare(f.shift, 0); set("moving", "on"); wait(350); verify(f.shift > 0 && f.shift < 0.5); set("moving", "off"); wait(50); set("moving", "reverse"); wait(250); verify(f.shift > 0.5); f.lit = false; wait(150); compare(f.shift, 0) }

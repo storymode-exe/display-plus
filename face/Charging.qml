@@ -2,7 +2,7 @@ import QtQuick 2.6
 import "looks.js" as Looks
 
 // While the phone charges, over the battery that the phone's file draws: bars
-// that fill up, a lightning bolt, or both.
+// that fill up, or a lightning bolt.
 Item {
     id: charging
     property bool bars
@@ -13,6 +13,7 @@ Item {
     property color ink
     property color dim
     property real faint   // how much of the dim color
+    readonly property color back: Qt.rgba(ink.r * 0.022, ink.g * 0.022, ink.b * 0.022, 1) // the near-black behind everything
     readonly property int full: Math.min(4, Math.max(0, Math.floor((level + 24) / 25)))
     // From the bars that are truly full up to four, and again. A battery at 100% stays still.
     readonly property int from: example ? Math.min(full, 2) : full
@@ -25,7 +26,7 @@ Item {
     Timer { interval: 600; repeat: true; running: charging.lit && charging.moves; onTriggered: ++charging.step }
     width: 23; height: 14
 
-    Rectangle { visible: charging.bars; x: 1; y: 1; width: 21; height: 12; color: "black" }
+    Rectangle { visible: charging.bars; x: 1; y: 1; width: 21; height: 12; color: charging.back }
     Repeater {
         model: charging.bars ? 4 : 0
         Rectangle {
@@ -35,10 +36,8 @@ Item {
             opacity: on ? 1 : charging.faint
         }
     }
-    // The bolt, with a dark edge so that it stands out from the bars.
-    Repeater {
-        model: charging.bolt ? [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]] : []
-        Pixels { x: 8 + modelData[0]; y: modelData[1]; rows: Looks.BOLT; ink: "black" }
-    }
-    Pixels { visible: charging.bolt; x: 8; y: 0; rows: Looks.BOLT; ink: charging.ink }
+    // The bolt takes the place of the two bars in the middle.
+    Rectangle { visible: charging.bolt; x: 6; y: 1; width: 11; height: 12; color: charging.back }
+    Rectangle { visible: charging.bolt; x: 7; width: 9; height: 14; color: charging.back }
+    Pixels { visible: charging.bolt; x: 8; rows: Looks.BOLT; ink: charging.ink }
 }

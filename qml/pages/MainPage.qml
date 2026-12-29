@@ -157,7 +157,7 @@ Page {
                  { id: "others", name: "Other apps icon", values: onOff },
                  { id: "events", name: "Calendar icon", values: [["1", "Event today"], ["7", "Next 7 days"], ["30", "Next 30 days"], ["off", "Off"]] },
                  { id: "alarm", name: "Alarm bell", values: onOff },
-                 { id: "charge", name: "While charging", values: [["bolt", "Lightning bolt"], ["bars", "Moving bars"], ["both", "Bolt and bars"], ["off", "Original"]] },
+                 { id: "charge", name: "While charging", values: [["bolt", "Lightning bolt"], ["bars", "Moving bars"], ["off", "Original"]] },
                  { id: "numbers", name: "Icon numbers", values: [["after", "After the icon"], ["before", "Before the icon"], ["off", "Off"]] },
                  { id: "small", name: "Clearer text", values: [["original", "Off"], ["clear", "Small text"], ["all", "Everything"]] },
                  { id: "blink", name: "Blink new icons", values: onOff },

@@ -33,7 +33,7 @@ Rectangle {
     readonly property int calls: plain || chosen.calls === "off" ? 0 : sample ? sample.calls || 0 : waiting.item ? waiting.item.calls : 0
     readonly property bool alarm: plain || chosen.alarm === "off" ? false : sample ? !!sample.alarm : !!alarms.item && alarms.item.armed
     readonly property bool event: plain || chosen.events === "off" ? false : sample ? !!sample.event : !!events.item && events.item.count > 0
-    // bolt, bars, both or off
+    // bolt, bars or off
     readonly property string charge: plain || !chosen.charge || !(sample ? sample.charging : power.item && power.item.charging) ? "off" : String(chosen.charge)
     property var battery: null // the outline of the battery in the phone's drawing; without it, nothing is added
     readonly property bool privacy: !!alarms.item && alarms.item.privacy
@@ -224,13 +224,13 @@ Rectangle {
         Charging {
             visible: !!face.battery && face.charge !== "off"
             x: face.battery ? face.battery.x : 0; y: face.battery ? face.battery.y : 0
-            bars: face.charge === "bars" || face.charge === "both"
-            bolt: face.charge === "bolt" || face.charge === "both"
+            bars: face.charge === "bars"
+            bolt: face.charge === "bolt"
             lit: face.lit; example: !!face.sample
-            level: face.battery ? screen.item.batteryLevel : 0
+            level: face.battery && screen.item ? screen.item.batteryLevel : 0
             ink: face.topInk
-            dim: face.battery ? screen.item.unlitColor : "black"
-            faint: face.battery ? screen.item.unlitOpacity * 0.9 : 0
+            dim: face.battery && screen.item ? screen.item.unlitColor : "black"
+            faint: face.battery && screen.item ? screen.item.unlitOpacity * 0.9 : 0
         }
         // If an update ever moves the phone's own file, there is still a clock.
         Text {
