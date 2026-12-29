@@ -38,7 +38,7 @@ function full(v, other) {
 // What to send the outer screen for a color, as [red, green, blue, warmth], 0 to 1. The screen shows dark
 // green far lighter than a PC does, and blue nearly full from very little. Tuned to what looked right on
 // the phone, square by square: orange (hue 30) is 255,64,0, pink (300) is 255,0,160 and purple (270) 176,0,255.
-// The phone's own colors land at hue 0, 39, 53, 120 and 197. Its white is 255,216,160.
+// The phone's own colors land at hue 0, 38, 53, 120 and 197. Its white is 255,216,160.
 function sent(h) {
     var c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255 })
     var hi = Math.max(c[0], c[1], c[2]) || 1, lo = Math.min(c[0], c[1], c[2]) / hi

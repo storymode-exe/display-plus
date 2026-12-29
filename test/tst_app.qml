@@ -4,6 +4,9 @@ import Nemo.Configuration 1.0
 import "../face/looks.js" as Looks
 Rectangle {
   id: win; width: 480; height: 640; color: "#181420"
+  property var pushed: null
+  QtObject { id: pageStack; function push(u, o) { win.pushed = { url: String(u), at: o.at } } function pop() { win.pushed = null } }
+  Loader { id: h; anchors.fill: parent; z: 2 }
   Loader { id: l; anchors.fill: parent }
   TestCase {
     name: "App"; when: windowShown; property var p
@@ -44,6 +47,13 @@ Rectangle {
       go("mineSaved"); keyClick(Qt.Key_Left); compare(p.draft.mine, a); compare(p.label(p.rows[p.row]), "1 of 2"); snap("app5"); go("lineLook"); keyClick(Qt.Key_Right); go("lineMineSaved"); keyClick(Qt.Key_Right); compare(p.draft.lineMine, a)
       go("mineSave"); keyClick(Qt.Key_Return); compare(get("saved"), b); compare(get("mine"), undefined); verify(p.rows.length <= 24) }
     function test_old_color() { Store.set(Looks.KEYS + "look", "#b050ff"); p.read(); compare(p.draft.look, "mine"); compare(p.draft.mine, "#b050ff"); compare(p.dirty, true) }
+    // Every option has its place on the help page, which opens there.
+    function test_help() { on(); keyClick(Qt.Key_Asterisk); compare(win.pushed.at, "use"); win.pushed = null; mouseClick(p, 480 - 40, 40); compare(win.pushed.at, "use"); snap("app6")
+      go("look"); keyClick(Qt.Key_Left); go("mineSave"); keyClick(Qt.Key_Return); go("lineLook"); keyClick(Qt.Key_Left)
+      l.visible = false; h.setSource(win.pushed.url, { at: "" }); verify(h.item); var all = ids().split(",").concat("phoneColor", "moving"); verify(all.length > 20)
+      for (var i = 0; i < all.length; ++i) { h.item.at = all[i]; verify(h.item.picked > 0, all[i]) }
+      h.setSource(""); h.setSource(win.pushed.url, { at: "" }); h.item.status = 2; snap("help0"); keyClick(Qt.Key_Down); compare(h.item.moved, true); h.setSource(""); h.setSource(win.pushed.url, { at: "small" }); h.item.status = 2; snap("help1"); keyClick(Qt.Key_Asterisk); compare(win.pushed, null)
+      h.setSource(win.pushed ? "" : ""); l.visible = true }
     function test_icons() { on(); go("look"); keyClick(Qt.Key_Right); go("moving"); keyClick(Qt.Key_Right); tryVerify(function () { return p.preview.shift > 0 })
       go("events"); keyClick(Qt.Key_Right); compare(p.draft.events, "7"); go("messages"); keyClick(Qt.Key_Right); compare(p.preview.messages, 0); compare(p.preview.others, 1); go("blink"); snap("app3") }
     function test_small() { on(); go("small"); keyClick(Qt.Key_Right); compare(p.draft.small, "clear"); compare(p.preview.clear, "clear"); go("use"); keyClick(Qt.Key_Left); compare(p.preview.clear, "original") }

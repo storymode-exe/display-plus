@@ -184,6 +184,7 @@ Page {
         if (r.id === "look" && next === "mine" && Looks.hex(draft.mine, "") === "") storeMine("mine")
         if (r.id === "lineLook" && next === "mine" && Looks.hex(draft.lineMine, "") === "") storeMine("lineMine")
     }
+    function help() { if (status === PageStatus.Active) pageStack.push(Qt.resolvedUrl("HelpPage.qml"), { at: rows[row] ? rows[row].id : "" }) }
     onStatusChanged: if (status === PageStatus.Active) keys.forceActiveFocus()
 
     Item {
@@ -194,6 +195,7 @@ Page {
             else if (event.key === Qt.Key_Down) page.row = Math.min(page.rows.length - 1, page.row + 1)
             else if (event.key === Qt.Key_Left) page.change(page.row, -1)
             else if (event.key === Qt.Key_Right || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) page.change(page.row, 1)
+            else if (event.key === Qt.Key_Asterisk) page.help()
             else return
             event.accepted = true
         }
@@ -206,6 +208,26 @@ Page {
             anchors { right: parent.right; rightMargin: Theme.paddingLarge / 2; bottom: parent.bottom }
             font.pixelSize: Theme.fontSizeSmall * 0.75; color: Theme.secondaryColor
             text: Version.V.split("-")[0]
+        }
+        MouseArea {
+            id: ask
+            objectName: "ask"
+            anchors.right: parent.right
+            width: 120; height: 120
+            onClicked: page.help()
+            Rectangle {
+                id: ring
+                anchors { right: parent.right; rightMargin: Theme.paddingLarge / 2; top: parent.top; topMargin: 12 }
+                width: 56; height: 56; radius: 28
+                color: ask.pressed ? Theme.secondaryHighlightColor : "transparent"
+                border.width: 2; border.color: Theme.highlightColor
+                Label { anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall * 1.4; color: Theme.highlightColor; text: "?" }
+            }
+            Label {
+                anchors { horizontalCenter: ring.horizontalCenter; top: ring.bottom; topMargin: 2 }
+                font.pixelSize: Theme.fontSizeSmall * 0.75; color: Theme.secondaryColor
+                text: "* key"
+            }
         }
         Item {
             anchors.horizontalCenter: parent.horizontalCenter

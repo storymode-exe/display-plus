@@ -1,5 +1,5 @@
 Name:       harbour-originalplus
-Version:    0.8.1
+Version:    0.9.0
 Release:    1
 Summary:    More colors and icons for the Callback's original outer screen
 License:    MIT
