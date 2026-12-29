@@ -15,7 +15,7 @@ Page {
     property string stock: "file://" + Looks.STOCK
     readonly property var keep: ({ look: look, mine: mine, phoneColor: phoneColor, moving: moving, messages: messages, calls: calls, others: others,
                                   alarm: alarm, events: events, numbers: numbers, small: small, blink: blink,
-                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test })
+                                  gap: gap, lineLook: lineLook, lineMine: lineMine, effect: effect, test: test, call: call, music: music, musicUnder: musicUnder, musicShow: musicShow })
     property var draft: ({})
     property var saved: ({})
     readonly property bool inUse: draft.use === "on"
@@ -40,6 +40,10 @@ Page {
     ConfigurationValue { id: effect; key: Looks.KEYS + "effect"; defaultValue: "off" }
     ConfigurationValue { id: test; key: Looks.KEYS + "test"; defaultValue: "off" }
     ConfigurationValue { id: saves; key: Looks.KEYS + "saved"; defaultValue: "" } // the person's saved colors, with spaces between
+    ConfigurationValue { id: call; key: Looks.KEYS + "call"; defaultValue: "on" }
+    ConfigurationValue { id: music; key: Looks.KEYS + "music"; defaultValue: "off" }
+    ConfigurationValue { id: musicUnder; key: Looks.KEYS + "musicUnder"; defaultValue: "artist" }
+    ConfigurationValue { id: musicShow; key: Looks.KEYS + "musicShow"; defaultValue: "left" }
     ConfigurationValue { id: moving; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink; key: Looks.KEYS + "blink"; defaultValue: "off" }
 
@@ -155,9 +159,15 @@ Page {
                  { id: "numbers", name: "Icon numbers", values: [["after", "After the icon"], ["before", "Before the icon"], ["off", "Off"]] },
                  { id: "small", name: "Clearer text", values: [["original", "Off"], ["clear", "Small text"], ["all", "Everything"]] },
                  { id: "blink", name: "Blink new icons", values: onOff },
-                 { id: "test", name: "Color test", values: Looks.TESTS })
+                 { id: "call", name: "Call screen", values: [["on", "Name and number"], ["off", "Original"]] },
+                 { id: "music", name: "Music screen", values: onOff })
+        if (draft.music === "on") out.push({ id: "musicUnder", name: "Under the title", values: [["artist", "Artist"], ["album", "Album"], ["both", "Artist and album"]] },
+                                           { id: "musicShow", name: "Music time", values: [["left", "Time left"], ["played", "Time played"], ["bars", "Moving bars"]] })
+        out.push({ id: "test", name: "Color test", values: Looks.TESTS })
         return out
     }
+    // The preview shows what the picked row is about: a call, music or else the clock.
+    readonly property string scene: !rows[row] ? "" : rows[row].id === "call" ? "call" : /^music/.test(rows[row].id) ? "music" : ""
     function indexOf(r) {
         var v = draft[r.id]
         for (var i = 0; i < r.values.length; ++i) if (r.values[i][0] === v) return i
@@ -242,7 +252,10 @@ Page {
                 active: Qt.application.active // built afresh on each return to the app
                 source: "file://" + page.face
                 onLoaded: {
-                    item.sample = { messages: 3, calls: 1, others: 1, alarm: true, event: true }
+                    item.sample = Qt.binding(function () { return { messages: 3, calls: 1, others: 1, alarm: true, event: true, track: page.scene !== "music" ? null
+                        : { title: "Blue Danube", artist: "J. Strauss", album: "Waltzes", length: 583, elapsed: 214, going: true } } })
+                    item.callerName = "Jane Doe"; item.callerNumber = "555-0100"
+                    item.ringing = Qt.binding(function () { return page.scene === "call" })
                     item.draft = Qt.binding(function () { return page.draft })
                     item.stock = page.stock
                     item.plain = Qt.binding(function () { return !page.inUse })
@@ -269,7 +282,7 @@ Page {
             Repeater {
                 // As many as there can be, the rest hidden: a tap that changes how many rows
                 // there are must not take away the row being tapped.
-                model: 25
+                model: 29
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]

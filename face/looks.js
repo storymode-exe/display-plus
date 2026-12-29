@@ -84,6 +84,8 @@ var ENVELOPE = ["###############", "##...........##", "#.#.........#.#", "#..#..
 // An arrow turned back above a receiver on its hook.
 var MISSED = ["..####.......", "..##......#..", "..#.#....#...", "..#..#..#....", "......##.....", ".............",
               "..#########..", ".###########.", "#####...#####", "####.....####", ".##.......##."]
+var RINGING = ["#..#...........#..#", "..#.............#..", ".#...#########...#.", "#...###########...#", "#..#####...#####..#", "#..####.....####..#", "....##.......##....", "...................",
+               "......#######......", ".....#########.....", "....###########...."]
 var BELL = [".....#.....", "...#####...", "..#.....#..", "..#.....#..", "..#.....#..", "..#.....#..", "..#.....#..",
             ".#.......#.", "###########", "...........", "....###...."]
 var APPS = ["####...####", "#..#...#..#", "#..#...#..#", "####...####", "...........", "...........", "...........",
@@ -119,3 +121,34 @@ function runs(rows) {
     }
     return out
 }
+
+// What fits of a line, passing by one letter a tick: it rests on the start a while each time.
+function passing(text, most, tick) {
+    if (text.length <= most) return text
+    var at = Math.max(0, tick % (text.length + 8) - 5)
+    return (text + "   " + text).substr(at, most)
+}
+// The two lines for a caller. A long number alone is split before its last seven digits.
+function caller(name, number) {
+    if (name !== "") return [name, number]
+    if (number === "") return ["HIDDEN", "NUMBER"]
+    var m = number.length <= 9 ? null : /^(.*?)[ -]*((?:\d[ -]?){6}\d)$/.exec(number)
+    return m && m[1] !== "" ? [m[1], m[2]] : [number, ""]
+}
+function words(v) { return v === undefined || v === null ? "" : v.join ? v.join(", ") : String(v) }
+// Players give milliseconds, but the phone's own Media app shares its lengths a thousand times too small.
+function seconds(v, player) {
+    v = Number(v) || 0
+    return Math.round(/jolla-mediaplayer/.test(player) && v < 36000 ? v : v / 1000)
+}
+function under(track, which) {
+    var a = track.artist, b = track.album
+    return which === "album" ? b || a : which === "both" && a && b ? a + " - " + b : a || b
+}
+function clock(s) {
+    s = Math.max(0, s)
+    function two(n) { return (n < 10 ? "0" : "") + n }
+    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
+    return (h ? h + ":" + two(m) : m) + ":" + two(s % 60)
+}
+function bar(i, beat) { return 1 + Math.floor((2 + Math.sin(beat * 0.9 + i * 1.7) + Math.sin(beat * 0.53 + i * i * 0.8)) * 1.24) }

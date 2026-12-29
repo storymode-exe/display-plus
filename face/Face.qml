@@ -20,7 +20,8 @@ Rectangle {
     readonly property var chosen: draft || ({
         look: look_.value, mine: mine_.value, messages: messages_.value, others: others_.value, calls: calls_.value, alarm: alarm_.value, events: events_.value,
         numbers: numbers_.value, moving: moving_.value, small: small_.value, blink: blink_.value, phoneColor: phone_.value,
-        gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value
+        gap: gap_.value, lineLook: lineLook_.value, lineMine: lineMine_.value, effect: effect_.value, test: test_.value, call: call_.value,
+        music: music_.value, musicUnder: musicUnder_.value, musicShow: musicShow_.value
     })
     readonly property string look: Looks.now(chosen.look)
     readonly property bool gap: !plain && (chosen.gap === "on" || chosen.look === "gaps") && !(original && phone === "rainbow")
@@ -78,13 +79,13 @@ Rectangle {
     property Component glyph: null
     FontLoader { id: lettering; source: face.glyph ? face.home + "VfdNovaCondensed.otf" : "" }
     function sharpen() {
-        if ((clear === "clear" || clear === "all") && !glyph) {
+        if (!plain && !glyph) {
             var made = Qt.createComponent(home + "VfdGlyph.qml")
             if (made.status === Component.Ready) glyph = made
         }
 
         var ours = {}
-        if (clear !== "clear" && clear !== "all" && !sharpened) return
+        if (clear !== "clear" && clear !== "all" && !taken && !sharpened) return
         sharpened = true
         for (var i = 0; i < letters.length; ++i) {
             var part = letters[i], g = part.glyphs, off = g === "time" ? clear === "all" : clear === "clear" || clear === "all"
@@ -94,7 +95,7 @@ Rectangle {
             // The caller's name is a "date" too, of nine letters, and can hold any letter.
             // If an update moves the phone's letters, they stay as they are.
             if (g === "status" || g === "period" || g === "date" && part.cells !== 9) {
-                part.opacity = off && glyph ? 0 : 1
+                part.opacity = off && glyph || g === "period" && taken ? 0 : 1
                 if (off && glyph) ours[g] = part
             }
         }
@@ -122,6 +123,25 @@ Rectangle {
         onTriggered: { var t = Date.now(); face.since += Math.max(0, Math.min(120, t - face.ticked)); face.ticked = t }
     }
 
+    // A call or music takes the place of the date and the clock. Without the phone's letters to
+    // take away, or to say the time in, what the phone draws stays.
+    readonly property bool ours: !plain && letters.length > 0 && glyph !== null
+    readonly property bool calling: ours && ringing && chosen.call !== "off"
+    readonly property var track: !ours || ringing || chosen.music !== "on" ? null : sample ? sample.track || null : playing.item && playing.item.active ? playing.item : null
+    readonly property bool taken: calling || !!track
+    readonly property vector4d room: taken ? Qt.vector4d(0, 128, 52, 59) : Qt.vector4d(0, 0, 0, 0)
+    onTakenChanged: { tick = 0; sharpen() }
+    property int tick
+    Timer { interval: 350; repeat: true; running: face.lit && !!stage.item && stage.item.scrolls; onTriggered: ++face.tick }
+    // The time of day, small, from the phone's own four digits.
+    readonly property string hour: {
+        var s = ""
+        for (var i = 0; i < letters.length; ++i) if (letters[i].glyphs === "time" && letters[i].cells === 1) s += letters[i].text
+        var half = ""
+        for (i = 0; i < letters.length; ++i) if (letters[i].glyphs === "period" && letters[i].visible) half = " " + letters[i].text
+        return s.length < 3 ? "" : s.slice(0, -2).replace(/^ +/, "") + ":" + s.slice(-2) + half
+    }
+
     readonly property vector4d hole: ringing || icons.width < 1 ? Qt.vector4d(0, 0, 0, 0) : icons.x > 26 ? Qt.vector4d(icons.x - 2, icons.x + icons.width + 2, icons.y - 2, 16)
                                     : Qt.vector4d(4, 124, icons.y - 2, 16) // among the lines at the sides: end them all alike
     readonly property color topInk: !original ? "white" : phone === "rainbow" ? Looks.PHONE.red[1] : (Looks.PHONE[phone] || Looks.PHONE.red)[1]
@@ -140,6 +160,10 @@ Rectangle {
     ConfigurationValue { id: lineMine_; key: Looks.KEYS + "lineMine"; defaultValue: "" }
     ConfigurationValue { id: effect_; key: Looks.KEYS + "effect"; defaultValue: "off" } // wake, pulse or breathe
     ConfigurationValue { id: test_; key: Looks.KEYS + "test"; defaultValue: "off" }
+    ConfigurationValue { id: call_; key: Looks.KEYS + "call"; defaultValue: "on" }
+    ConfigurationValue { id: music_; key: Looks.KEYS + "music"; defaultValue: "off" }
+    ConfigurationValue { id: musicUnder_; key: Looks.KEYS + "musicUnder"; defaultValue: "artist" }
+    ConfigurationValue { id: musicShow_; key: Looks.KEYS + "musicShow"; defaultValue: "left" }
     ConfigurationValue { id: moving_; key: Looks.KEYS + "moving"; defaultValue: "off" }
     ConfigurationValue { id: blink_; key: Looks.KEYS + "blink"; defaultValue: "off" }
     ConfigurationValue { id: phone_; key: Looks.PHONE_COLOR; defaultValue: "" }
@@ -157,7 +181,7 @@ Rectangle {
         anchors.fill: parent
         layer.smooth: true // as the phone draws its lines, if the screen is ever not dot for dot
         layer.enabled: true // always: turning it on and off as the phone's file does the same with its own is asking for trouble
-        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing; board: true; hole: face.hole }
+        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing; board: true; hole: face.hole; room: face.room }
         Loader {
             id: screen
             anchors.fill: parent
@@ -172,6 +196,7 @@ Rectangle {
                 face.redrawn = {}
                 face.circuit = null
                 face.sort(item.children)
+                face.letters = face.letters.slice() // so that what depends on it notices
                 face.sharpen()
                 item.lit = Qt.binding(function () { return face.lit })
                 item.ringing = Qt.binding(function () { return face.ringing })
@@ -202,7 +227,7 @@ Rectangle {
     // The date and AM/PM, when we write them. Under the phone's rainbow they get its stripes, uncut.
     Item {
         anchors.fill: parent
-        visible: !!face.redrawn.date
+        visible: !!face.redrawn.date && !face.taken
         layer.enabled: true
         layer.effect: Tint {
             look: !face.original ? face.look : face.phone === "rainbow" ? "stripes" : "plain"
@@ -230,7 +255,7 @@ Rectangle {
             look: face.linesOwn ? "mine" : face.original ? "" : face.look
             mine: face.linesOwn ? face.lineInk : face.ink
             peak: Looks.peak(face.base); shift: face.shift
-            outer: !face.sample; board: true; ringing: face.ringing; hole: face.hole
+            outer: !face.sample; board: true; ringing: face.ringing; hole: face.hole; room: face.room
             // When lit: wait for the display to come up, then two rings, and the lines come up with them.
             readonly property int t: face.since - 600
             ring: !face.glowing || face.effect === "breathe" ? 1000 : face.effect === "wake" ? (t < 0 ? -30 : t % 1900 / 12 - 20) : face.since % 2400 / 16
@@ -239,6 +264,26 @@ Rectangle {
                  : face.effect === "wake" ? (t < 1900 ? Qt.vector3d(0.3, 0.65, 1.8) : Qt.vector3d(0.65, 1, 1.8)) : Qt.vector3d(0.55, 0.55, 1.8)
         }
     }
+
+    // A call, or what is playing, in the same colors.
+    Item {
+        anchors.fill: parent
+        visible: face.taken
+        layer.enabled: visible
+        layer.effect: Tint {
+            look: !face.original ? face.look : face.phone === "rainbow" ? "stripes" : "plain"
+            mine: !face.original ? face.ink : (Looks.PHONE[face.phone] || Looks.PHONE.red)[1]
+            shift: face.shift
+            outer: !face.original && !face.sample
+            tall: face.calling ? 20 : 17; start: face.calling ? 60 : 54
+        }
+        Loader { id: stage; y: 52; sourceComponent: face.calling ? caller : face.track ? music : null }
+        Component { id: caller; Caller { name: face.callerName; number: face.callerNumber; tick: face.tick; glyph: face.glyph; family: lettering.name } }
+        Component { id: music; Music { track: face.track; under: String(chosen.musicUnder); show: String(chosen.musicShow); lit: face.lit; tick: face.tick; glyph: face.glyph; family: lettering.name } }
+        Line { visible: !!face.track; y: 113; small: true; text: face.hour; glyph: face.glyph; family: lettering.name }
+        Pixels { visible: face.calling; anchors.horizontalCenter: parent.horizontalCenter; y: 118; rows: Looks.RINGING }
+    }
+    Loader { id: playing; active: !face.sample && chosen.music === "on"; source: "Playing.qml"; onLoaded: item.lit = Qt.binding(function () { return face.lit }) }
 
     // Each on its own, so that a problem with one leaves the clock and the rest working.
     Loader { id: waiting; active: !face.sample; source: "Waiting.qml"; onLoaded: item.lit = Qt.binding(function () { return face.lit }) }

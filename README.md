@@ -1,7 +1,7 @@
 # Display+
 
 Keeps the Commodore Callback 8020's own outer screen and adds to it: a color of your own, three
-rainbows, and pixel icons: waiting messages, missed calls and other notifications with a count, a calendar event, and an alarm that is set. Changes no system files.
+rainbows, and pixel icons: waiting messages, missed calls and other notifications with a count, a calendar event, and an alarm that is set. It can show who is calling and what is playing in the same style. Changes no system files.
 
 It shows the phone's own `AuxDisplay.qml` and recolors it as it is drawn, so that file is not copied or included here.
 It changes one user setting, `/desktop/lipstick-jolla-home/aux_display_view`, only when you switch it on. The
@@ -14,5 +14,5 @@ This relies on how Sailfish OS 5.3 works today; an update could change it. Unoff
 
 Build: `./build.sh`. Test: `test/run.sh tst_face.qml tst_app.qml`, which logs to /tmp.
 
-Thanks: Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and package a screen like this,
+Thanks: Callback Front Screen (robinmaypanpan, MIT), for how to read notifications and music and package a screen like this,
 and Callback Front Screen Editor (darkuni, MIT), whose redrawing of the original is the test picture. MIT license.

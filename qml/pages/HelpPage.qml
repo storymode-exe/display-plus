@@ -23,6 +23,8 @@ Page {
         { of: ["numbers"], name: "Icon numbers", text: "Puts the count after the icon, before it, or leaves it out." },
         { of: ["small"], name: "Clearer text", text: "The original shows the unlit parts of each letter faintly, which can blur small text.\n\nSmall text makes the battery, the date and AM/PM solid. Everything also removes the faint parts behind the clock." },
         { of: ["blink"], name: "Blink new icons", text: "The message, missed call and other apps icons blink for about five seconds when something new arrives." },
+        { of: ["call"], name: "Call screen", text: "Name and number shows who is calling with the number under it, or the number alone, large, if it isn't in your contacts. Original is Commodore's, with the number on top.\n\nThe picture at the top shows an example while you are on this option." },
+        { of: ["music", "musicUnder", "musicShow"], name: "Music screen", text: "While music or other audio plays, its title takes the place of the date and the clock, and the time moves below it. A minute after you pause, the clock comes back.\n\nUnder the title you can have the artist, the album or both. Below that comes the time left, the time played or moving bars. The bars are only for show and don't follow the sound.\n\nPeople near you can read what you are playing." },
         { of: ["test"], name: "Color test", text: "Fills the outer screen with colors, each with its number, to help you choose a hue or strength for My color. Press Set to see it there.\n\nIt covers the clock, so turn it Off and press Set when you are done." }
     ]
     readonly property int picked: { for (var i = 0; i < topics.length; ++i) if (topics[i].of.indexOf(at) >= 0) return i; return 0 }
