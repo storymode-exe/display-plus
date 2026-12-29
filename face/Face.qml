@@ -138,8 +138,9 @@ Rectangle {
 
     Item {
         anchors.fill: parent
+        layer.smooth: true // as the phone draws its lines, if the screen is ever not dot for dot
         layer.enabled: true // always: turning it on and off as the phone's file does the same with its own is asking for trouble
-        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing }
+        layer.effect: Tint { look: face.original ? "" : face.look; mine: face.ink; peak: Looks.peak(face.base); shift: face.shift; outer: !face.sample; cut: face.gap; ringing: face.ringing; board: true }
         Loader {
             id: screen
             anchors.fill: parent
@@ -212,7 +213,7 @@ Rectangle {
             look: face.linesOwn ? "mine" : face.original ? "" : face.look
             mine: face.linesOwn ? face.lineInk : face.ink
             peak: Looks.peak(face.base); shift: face.shift
-            outer: !face.sample
+            outer: !face.sample; board: true; ringing: face.ringing
             // When lit: wait for the display to come up, then two rings, and the lines come up with them.
             readonly property int t: face.since - 600
             ring: !face.glowing || face.effect === "breathe" ? 1000 : face.effect === "wake" ? (t < 0 ? -30 : t % 1900 / 12 - 20) : face.since % 2400 / 16

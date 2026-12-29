@@ -35,6 +35,8 @@ ShaderEffect {
     // rainbow cuts them, with a dark row between. Lines, icons and the top bar stay whole:
     // a gap would swallow them. Each is x from, x to, y from, height; a call has other rows.
     property bool ringing
+    property bool board // the lines are in the picture
+    property real lines: board && !ringing ? 1 : 0
     property bool cut
     property bool whole // the five colors of each row, but no dark lines between
     property real solid: whole ? 1 : 0
@@ -57,7 +59,7 @@ ShaderEffect {
         uniform sampler2D source;
         uniform float qt_Opacity;
         uniform vec4 c0; uniform vec4 c1; uniform vec4 c2; uniform vec4 c3; uniform vec4 c4;
-        uniform float kind; uniform float peak; uniform float shift; uniform float undo; uniform float solid; uniform float ring;
+        uniform float kind; uniform float peak; uniform float shift; uniform float undo; uniform float solid; uniform float ring; uniform float lines;
         uniform vec3 place; uniform vec3 light;
         uniform vec4 row0; uniform vec4 row1; uniform vec4 row2;
         vec3 at(float i) {
@@ -65,26 +67,34 @@ ShaderEffect {
             return i < 1.0 ? c0.rgb : i < 2.0 ? c1.rgb : i < 3.0 ? c2.rgb : i < 4.0 ? c3.rgb : c4.rgb;
         }
         bool within(vec2 a, vec4 r) { return a.x >= r.x && a.x < r.y && a.y >= r.z && a.y < r.z + r.w; }
-        // Fixed points: the phone's own orange, yellow, green and blue are sent as they are and
-        // look right, and its white is (1, .85, .63). In pinks and purples blue drowns the red:
-        // what is sent for hue 270 is what looked right on the phone.
+        // Tuned to what looked right on the phone, square by square in the color test: orange
+        // (hue 25) is 255,64,0, pink (300) is 255,0,160 and purple (270) is 176,0,255. The phone's
+        // own yellow, green and blue are sent as they are, and its white is 255,216,160.
         vec3 back(vec3 c, float level) {
-            float hi = max(0.001, max(c.r, max(c.g, c.b))), lo = min(c.r, min(c.g, c.b));
-            c /= hi;
-            vec3 o = c * mix(vec3(1.0), vec3(1.0, 0.847, 0.627), lo / hi);
-            vec3 w = vec3(c.rg, c.b / 1.66);
-            w /= max(w.r, max(w.g, w.b));
-            // Blue is nearly full from very little.
-            float b = w.b < 0.55 ? w.b * 0.127 : 0.07 + (w.b - 0.55) * 2.067;
-            float m = smoothstep(0.0, 0.4, c.r - c.g) * smoothstep(0.0, 0.25, c.b - c.g);
-            o = mix(o, vec3(pow(w.r, 2.083), pow(w.g, 2.083), b), m);
+            float hi = max(0.001, max(c.r, max(c.g, c.b))), lo = min(c.r, min(c.g, c.b)) / hi;
+            vec3 o = (c / hi - lo) / max(0.001, 1.0 - lo); // the hue alone, at full strength
+            if (o.b < 0.004 && o.g < o.r) o.g = pow(o.g, mix(1.58, 1.0, smoothstep(0.42, 0.78, o.g)));
+            else if (o.g < 0.004) {
+                float u = o.b > o.r ? o.r : 2.0 - o.b; // 0 blue, 1 magenta, 2 red
+                o = vec3(min(1.0, u < 0.5 ? 1.38 * u : 0.69 + (u - 0.5) * 1.24), 0.0,
+                         u < 0.75 ? 1.0 : u < 1.0 ? 1.0 - (u - 0.75) * 1.492 : 0.627 * (2.0 - u));
+            }
+            o = mix(o, mix(vec3(1.0), vec3(1.0, 0.847, 0.627), lo * lo), lo);
             return o / max(o.r, max(o.g, o.b)) * level * hi;
+        }
+        // Small lines that belong together stay in one stripe: a stripe's edge would cut them in
+        // two. These are the line under the top bar with its feet, the ticks and hooks by the date and the clock.
+        float whole(float x, float y) {
+            return y >= 26.0 && y < 32.0 ? 31.5 : y >= 48.0 && y < 52.0 ? 50.5 : y >= 57.0 && y < 62.0 && (x < 25.0 || x >= 107.0) ? 57.5
+                 : y >= 69.0 && y < 76.0 ? 72.5 : y >= 111.0 && y < 116.0 ? 113.5 : y;
         }
         void main() {
             vec4 s = texture2D(source, qt_TexCoord0);
             vec2 a = qt_TexCoord0 * vec2(128.0, 160.0);
             float level = min(1.0, max(s.r, max(s.g, s.b)) / peak);
-            float p = fract(dot(vec3(qt_TexCoord0, 1.0), place) + shift + 0.0001) * 5.0;
+            vec2 at0 = qt_TexCoord0;
+            if (lines > 0.5 && kind > 0.5 && kind < 1.5) at0.y = whole(a.x, floor(a.y)) / 160.0;
+            float p = fract(dot(vec3(at0, 1.0), place) + shift + 0.0001) * 5.0;
             vec3 c = kind < 0.5 ? c0.rgb : kind < 1.5 ? at(floor(p)) : mix(at(floor(p)), at(floor(p) + 1.0), fract(p));
             float gap = 1.0;
             vec4 r = within(a, row0) ? row0 : within(a, row1) ? row1 : within(a, row2) ? row2 : vec4(0.0);

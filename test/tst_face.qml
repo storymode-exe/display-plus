@@ -24,7 +24,7 @@ Rectangle {
     function test_original_untouched() {
       var a = grabImage(f); compare(f.original, true)
       var p = px(116, 17); verify(p[1] > 150 && p[0] < 60, p); snap("original") }
-    function test_color() { set("look", "#ff28e0"); set(Looks.PHONE_COLOR, "green"); wait(200); var p = px(116, 17); verify(p[0] > 240 && p[1] < 15 && p[2] > 10 && p[2] < 70, p); f.sample = {}; wait(150); p = px(116, 17); verify(p[0] > 240 && p[1] > 30 && p[2] > 210, p) }
+    function test_color() { set("look", "#ff28e0"); set(Looks.PHONE_COLOR, "green"); wait(200); var p = px(116, 17); verify(p[0] > 240 && p[1] < 50 && p[2] > 90 && p[2] < 170, p); f.sample = {}; wait(150); p = px(116, 17); verify(p[0] > 240 && p[1] > 30 && p[2] > 210, p) }
     function test_mine_live() { set("look", "mine"); set("mine", "#3060ff"); wait(200); var p = px(116, 17); verify(p[2] > 180 && p[0] < 100, p); set("mine", "bad"); wait(100); compare(String(f.ink), "#00ffc6"); set("mine", "#800040"); compare(String(f.ink), "#ff0080") }
     function test_bad_look() { set("look", "nonsense"); compare(f.original, true) }
     function test_counts() {
@@ -66,8 +66,8 @@ Rectangle {
       var full = 255; full = sent("#ffffff")[0]
       var p = sent("#8000ff"); verify(Math.abs(p[0] - 174) < 8 && p[1] < 5 && p[2] > 200, p)
       function near(h, c) { p = sent(h); for (var i = 0; i < 3; ++i) verify(Math.abs(p[i] - c[i]) < 5, h + " " + p) }
-      near("#ff6800", [255, 104, 0]); near("#ffc800", [255, 200, 0]); near("#00b7ff", [0, 183, 255]); near("#ffffff", [255, 216, 160]) // the phone's own
-      p = sent("#ff00ff"); verify(p[0] > 250 && p[2] > 15 && p[2] < 70, p) }
+      near("#ff6a00", [255, 64, 0]); near("#ff00ff", [255, 0, 160]); near("#8000ff", [176, 0, 255]) // picked in the color test
+      near("#ffc800", [255, 200, 0]); near("#00b7ff", [0, 183, 255]); near("#18ff18", [24, 255, 21]); near("#ffffff", [255, 216, 160]) } // the phone's own
     function test_chart() { set("test", "on"); wait(200); var i = grabImage(f); compare([i.red(60, 95), i.green(60, 95), i.blue(60, 95)].join(), "255,64,0"); snap("chart"); f.ringing = true; wait(100); f.ringing = false; set("test", "off"); wait(100); verify(px(60, 95).join() !== "255,64,0") }
     function test_missing_stock() { f.stock = Qt.resolvedUrl("Nope.qml"); wait(300); compare(f.stockStatus, Loader.Error); snap("spare") }
     function test_snaps() {
