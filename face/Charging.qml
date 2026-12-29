@@ -26,7 +26,7 @@ Item {
     Timer { interval: 600; repeat: true; running: charging.lit && charging.moves; onTriggered: ++charging.step }
     width: 23; height: 14
 
-    Rectangle { visible: charging.bars; x: 1; y: 1; width: 21; height: 12; color: charging.back }
+    Rectangle { visible: charging.bars; x: 2; y: 1; width: 19; height: 12; color: charging.back }
     Repeater {
         model: charging.bars ? 4 : 0
         Rectangle {
