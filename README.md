@@ -17,7 +17,7 @@ Display+ keeps the Commodore Callback 8020's own outer screen and adds to it. Ev
 
 1. Download the `.rpm` file from this repository's Releases page and copy it to the phone.
 2. On the phone, allow **Settings > Untrusted software**.
-3. Open the file on the phone and install it.
+3. Open the file on the phone and install it. **Easier from a computer:** [Callback Command Center](https://github.com/darkuni/Callback-Command-Center) by darkuni can install the `.rpm` for you by drag and drop. Its Screen tab and Display+ both change the outer screen, so whichever you set last is the one you see.
 4. Open **Display+**, set **Outer screen** to **Display+**, and press **Set** (the right key).
 
 Nothing changes on the outer screen until you press Set. Press `*` in the app for help with each option.
