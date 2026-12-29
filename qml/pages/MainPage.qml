@@ -49,7 +49,8 @@ Page {
         var d = { use: String(view.value).indexOf("/harbour-originalplus/") >= 0 ? "on" : "off" }
         for (var k in keep) d[k] = String(keep[k].value)
         saved = d
-        if (d.look === "gaps") { d = JSON.parse(JSON.stringify(d)); d.look = "stripes"; d.gap = "on" } // from 0.4
+        // From earlier versions.
+        if (d.look !== Looks.now(d.look)) { d = JSON.parse(JSON.stringify(d)); if (d.look === "gaps") d.gap = "on"; d.look = Looks.now(d.look) }
         draft = d
         readMine("mine")
         readMine("lineMine")
@@ -63,8 +64,8 @@ Page {
     }
     SoftKeys.right: SoftKeyAction { text: "Set"; enabled: page.dirty; onTriggered: page.set() }
 
-    // My colors, each as hue 0-35 (tens of degrees), strength and brightness 0-10.
-    property var mix: ({ mine: [16, 10, 9], lineMine: [0, 10, 9] })
+    // My colors, each as hue 0-35 (tens of degrees) and strength 0-10.
+    property var mix: ({ mine: [16, 10], lineMine: [0, 10] })
     function setPart(which, part, v) {
         var m = { mine: mix.mine.slice(), lineMine: mix.lineMine.slice() }
         m[which][part] = v
@@ -72,7 +73,7 @@ Page {
     }
     function hex2(v) { var s = Math.round(v * 255).toString(16); return s.length < 2 ? "0" + s : s }
     function storeMine(which) {
-        var m = mix[which], c = Qt.hsva(m[0] / 36, m[1] / 10, m[2] / 10, 1)
+        var m = mix[which], c = Qt.hsva(m[0] / 36, m[1] / 10, 1, 1)
         put(which, "#" + hex2(c.r) + hex2(c.g) + hex2(c.b))
     }
     function readMine(which) {
@@ -83,7 +84,6 @@ Page {
         if (d > 0) a = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4
         if (d > 0) setPart(which, 0, Math.round(a * 6) % 36)
         setPart(which, 1, hi > 0 ? Math.round(d / hi * 10) : 0)
-        setPart(which, 2, Math.max(2, Math.round(hi * 10)))
     }
     // An update replaces the files under an app that is still open, which then goes
     // on showing the old one. Notice on coming back, and close, ready to be opened again.
@@ -104,8 +104,8 @@ Page {
     readonly property var onOff: [["on", "On"], ["off", "Off"]]
     readonly property var phoneColors: Object.keys(Looks.PHONE).map(function (k) { return [k, Looks.PHONE[k][0]] })
     function mixer(which) {
-        var line = which === "lineMine" ? "Line " : "", n = line ? ["Line hue", "Line strength", "Line brightness"] : ["Hue", "Strength", "Brightness"]
-        return n.map(function (name, i) { return { id: which + i, name: name, mix: which, part: i, from: i === 2 ? 2 : 0, to: i === 0 ? 35 : 10 } })
+        var line = which === "lineMine" ? "Line " : "", n = line ? ["Line hue", "Line strength"] : ["Hue", "Strength"]
+        return n.map(function (name, i) { return { id: which + i, name: name, mix: which, part: i, from: 0, to: i === 0 ? 35 : 10 } })
     }
     readonly property var rows: {
         var l = draft.look, out = [
@@ -118,7 +118,7 @@ Page {
         if (l === "mine") out = out.concat(mixer("mine"))
         // The phone's own rainbow always has its gaps.
         if (l !== "original" || draft.phoneColor !== "rainbow") out.push({ id: "gap", name: "Gaps in the numbers", values: onOff })
-        if (Looks.moves(l)) out.push({ id: "moving", name: "Moving colors", values: onOff })
+        if (Looks.moves(l)) out.push({ id: "moving", name: "Moving colors", values: [["on", "On"], ["off", "Off"], ["reverse", "Reverse"]] })
         out.push({ id: "lineLook", name: "Line color", values: Looks.LINES })
         if (draft.lineLook === "mine") out = out.concat(mixer("lineMine"))
         out.push({ id: "effect", name: "Line effect", values: [["off", "Off"], ["wake", "Pulse when lit"], ["pulse", "Keep pulsing"], ["breathe", "Breathing"]] })
@@ -127,7 +127,7 @@ Page {
                  { id: "events", name: "Calendar icon", values: [["1", "Event today"], ["7", "Next 7 days"], ["30", "Next 30 days"], ["off", "Off"]] },
                  { id: "alarm", name: "Alarm bell", values: onOff },
                  { id: "numbers", name: "Icon numbers", values: [["after", "After the icon"], ["before", "Before the icon"], ["off", "Off"]] },
-                 { id: "small", name: "Small text", values: [["original", "Original"], ["clear", "Clearer"]] },
+                 { id: "small", name: "Clearer text", values: [["original", "Off"], ["clear", "Small text"], ["all", "Everything"]] },
                  { id: "blink", name: "Blink new icons", values: onOff })
         return out
     }
@@ -214,11 +214,14 @@ Page {
             id: list
             width: parent.width
             Repeater {
-                model: page.rows.length
+                // As many as there can be, the rest hidden: a tap that changes how many rows
+                // there are must not take away the row being tapped.
+                model: 20
                 BackgroundItem {
                     id: line
                     readonly property var r: page.rows[index] || page.rows[0]
                     width: list.width; height: page.rowHeight
+                    visible: index < page.rows.length
                     highlighted: down || page.row === index
                     onClicked: page.row = index
                     Column {

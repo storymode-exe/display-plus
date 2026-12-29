@@ -1,6 +1,6 @@
 # Original Plus
 
-Keeps the Commodore Callback 8020's own outer screen and adds to it: 14 new colors, a color picker, four
+Keeps the Commodore Callback 8020's own outer screen and adds to it: 14 new colors, a color picker, three
 rainbows, and pixel icons: waiting messages and other notifications with a count, a calendar event, and an alarm that is set. Changes no system files.
 
 It shows the phone's own `AuxDisplay.qml` and recolors it as it is drawn, so that file is not copied or included here.

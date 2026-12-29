@@ -15,7 +15,7 @@ var STRIPES = ["#eb0000", "#ff6800", "#f5c000", "#18c418", "#00b4fb"]
 
 var LOOKS = [
     ["original", "Original"],
-    ["stripes", "All-over stripes"], ["wide", "Wide stripes"], ["down", "Rainbow down"], ["across", "Rainbow across"],
+    ["stripes", "All-over stripes"], ["down", "Rainbow Horizontal"], ["across", "Rainbow Vertical"],
     ["#ffb000", "Amber"], ["#ff5a3c", "Coral"], ["#ff4fa0", "Pink"], ["#ff28e0", "Magenta"], ["#b050ff", "Purple"],
     ["#9a90ff", "Lavender"], ["#5a50ff", "C64 blue"], ["#30a0ff", "Sky"], ["#00f0ff", "Cyan"], ["#00d8a8", "Teal"],
     ["#70ffb0", "Mint"], ["#a0ff20", "Lime"], ["#e8ff50", "Lemon"], ["#ffffff", "Bright white"],
@@ -27,7 +27,14 @@ var LINES = [["same", "Same as the rest"], ["#ff2020", "Red"], ["#ff8000", "Oran
     .concat(LOOKS.filter(function (l) { return l[0].charAt(0) === "#" })).concat([["mine", "My color"]])
 
 function hex(v, other) { v = String(v); return /^#[0-9a-fA-F]{6}$/.test(v) ? v : other }
-function moves(look) { return look === "stripes" || look === "wide" || look === "down" || look === "across" }
+// Choices from earlier versions that have since moved.
+function now(look) { return look === "gaps" ? "stripes" : look === "wide" ? "down" : String(look) }
+// A color of the person's own, always at full brightness: dimmer ones can't be read.
+function full(v, other) {
+    var h = hex(v, other), c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) }), hi = Math.max(c[0], c[1], c[2])
+    return hi === 0 ? "#ffffff" : "#" + c.map(function (n) { var t = Math.round(n * 255 / hi).toString(16); return t.length < 2 ? "0" + t : t }).join("")
+}
+function moves(look) { return look === "stripes" || look === "down" || look === "across" }
 function name(look) { for (var i = 0; i < LOOKS.length; ++i) if (LOOKS[i][0] === look) return LOOKS[i][1]; return "" }
 function peak(phone) {
     var h = (PHONE[phone] || PHONE.rainbow)[1]
@@ -69,8 +76,30 @@ function digits(n) {
     return out
 }
 // Digits of seven thick segments, 7 by 12, for a battery number that is easy to read.
-var SEGMENTS = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "-": "g" }
+var SEGMENTS = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "S": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg", "-": "g" }
+// The letters of the months and AM and PM in the same size. Each letter is twelve rows.
+var LETTERS = {
+    "A": ".#####. ####### ##...## ##...## ##...## ####### ####### ##...## ##...## ##...## ##...## ##...##",
+    "B": "######. ####### ##...## ##...## ##...## ######. ######. ##...## ##...## ##...## ####### ######.",
+    "C": ".#####. ####### ##...## ##..... ##..... ##..... ##..... ##..... ##..... ##...## ####### .#####.",
+    "D": "######. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### ######.",
+    "E": "####### ####### ##..... ##..... ##..... ######. ######. ##..... ##..... ##..... ####### #######",
+    "F": "####### ####### ##..... ##..... ##..... ######. ######. ##..... ##..... ##..... ##..... ##.....",
+    "G": ".#####. ####### ##...## ##..... ##..... ##.#### ##.#### ##...## ##...## ##...## ####### .#####.",
+    "J": ".....## .....## .....## .....## .....## .....## .....## ##...## ##...## ##...## ####### .#####.",
+    "L": "##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ##..... ####### #######",
+    "M": "##...## ###.### ####### ####### ##.#.## ##.#.## ##...## ##...## ##...## ##...## ##...## ##...##",
+    "N": "##...## ##...## ###..## ###..## ####.## ##.#.## ##.#### ##..### ##..### ##...## ##...## ##...##",
+    "O": ".#####. ####### ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",
+    "P": "######. ####### ##...## ##...## ##...## ####### ######. ##..... ##..... ##..... ##..... ##.....",
+    "R": "######. ####### ##...## ##...## ##...## ####### ######. ##.##.. ##..##. ##..##. ##...## ##...##",
+    "T": "####### ####### ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.. ..###..",
+    "U": "##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ##...## ####### .#####.",
+    "V": "##...## ##...## ##...## ##...## ##...## ##...## ##...## .##.##. .##.##. ..###.. ..###.. ...#...",
+    "Y": "##...## ##...## ##...## ##...## .##.##. .#####. ..###.. ..###.. ..###.. ..###.. ..###.. ..###.."
+}
 function segments(ch) {
+    if (LETTERS[ch]) return LETTERS[ch].split(" ")
     var on = SEGMENTS[ch] || "", out = []
     function has(s) { return on.indexOf(s) >= 0 }
     for (var y = 0; y < 12; ++y) {
