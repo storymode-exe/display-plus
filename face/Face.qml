@@ -39,6 +39,9 @@ Rectangle {
     width: 128; height: 160
     color: "black"
     clip: true
+    // Drawn dot for dot first and enlarged after, so that every look comes out alike at any size.
+    layer.enabled: true
+    layer.smooth: true
 
     // The phone's file picks its colors by a setting, and its rainbow cuts dark
     // lines through the letters. For a new color, point that one reader at a

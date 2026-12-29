@@ -82,17 +82,16 @@ ShaderEffect {
             if (lines > 0.5 && kind > 0.5 && kind < 1.5) at0.y = whole(a.x, floor(a.y)) / 160.0;
             float p = fract(dot(vec3(at0, 1.0), place) + shift + 0.0001) * 5.0;
             vec3 c = kind < 0.5 ? c0.rgb : kind < 1.5 ? at(floor(p)) : mix(at(floor(p)), at(floor(p) + 1.0), fract(p));
-            float gap = 1.0;
             vec4 r = within(a, row0) ? row0 : within(a, row1) ? row1 : within(a, row2) ? row2 : vec4(0.0);
-            if (r.w > 0.0 && level > 0.06) { // not the near-black behind the letters
-                float band = (r.w + 1.0) / 5.0, y = a.y - r.z, i = floor(y / band);
-                if (solid < 0.5 && y - i * band > band - 1.0) gap = 0.0;
-                if (kind > 0.5 && kind < 1.5) c = at(floor(i + shift * 5.0));
+            if (r.w > 0.0) {
+                float band = (r.w + 1.0) / 5.0, y = floor(a.y) + 0.5 - r.z, i = floor(y / band);
+                if (solid < 0.5 && y - i * band > band - 1.0) { s.rgb *= min(1.0, 0.022 / max(level, 0.001)); level = min(level, 0.022); } // down to the near-black behind the letters, as the phone does
+                if (kind > 0.5 && kind < 1.5 && level > 0.06) c = at(floor(i + shift * 5.0));
             }
             float d = distance(a, vec2(64.0, 92.0)) - ring;
             float glow = mix(light.x, light.y, 1.0 - smoothstep(-8.0, 0.0, d)) + light.z * exp(-d * d / 130.0);
             vec3 o = kind > 2.5 ? s.rgb : c * mix(level, smoothstep(0.1, 0.7, level), vivid);
-            o = min(o * gap * glow, vec3(1.0));
+            o = min(o * glow, vec3(1.0));
             gl_FragColor = vec4(o, max(s.a, max(o.r, max(o.g, o.b)))) * qt_Opacity;
         }"
 }
